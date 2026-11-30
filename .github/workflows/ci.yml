@@ -67,10 +67,10 @@ jobs:
           python src/scrapers/benchmark_ingest.py --verify 2>&1 | tee -a .ci-logs/05-cli-smoke.log
           python src/db_verify.py --domain learning 2>&1 | tee -a .ci-logs/05-cli-smoke.log
 
-      - name: 6. Documentation Parity Check
+      - name: 6. Structure, UTF-8 & Doc/Anchor Parity Checks
         run: |
           set -o pipefail
-          python -c "import pathlib, re; docs=[p.read_text(encoding='utf-8') for p in pathlib.Path('docs').glob('*.md')]; assert all(re.search(r'^### \[', d, re.M) for d in docs)" 2>&1 | tee .ci-logs/06-doc-parity.log
+          python tools/doc_parity_check.py 2>&1 | tee .ci-logs/06-doc-parity.log
 
       - name: 6b. Multi-Domain Schema Verification
         run: |

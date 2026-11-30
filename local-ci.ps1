@@ -61,6 +61,7 @@ $stages = @(
     [ordered]@{ Name = '06 Documentation Parity Check';Command = 'python -c "import pathlib, re; docs=[p.read_text(encoding=''utf-8'') for p in pathlib.Path(''docs'').glob(''*.md'')]; assert all(re.search(r''^### \['', d, re.M) for d in docs)"' }
     [ordered]@{ Name = '06b Multi-Domain Schema Verify';Command = 'python src/db_verify.py' }
     [ordered]@{ Name = '07 Unit & Regression Tests';   Command = 'python -m unittest discover -s tests -v' }
+    [ordered]@{ Name = '08 Doc & Anchor Parity';      Command = 'python tools/doc_parity_check.py' }
 )
 
 $results = New-Object System.Collections.Generic.List[object]

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini 4 Effort &amp; Efficiency Matrix — Database Manager</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131926;
+      --card-2: #192132;
+      --border: #283347;
+      --text: #e8eef8;
+      --muted: #93a4bf;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --hydrogen: #60a5fa;
+      --neon: #34d399;
+      --carbon: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 24px 36px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .page-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px;
+    }
+    .title-text {
+      font-size: 22px; font-weight: 800; letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #7dd3fc, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--card-2);
+      color: var(--text); text-decoration: none; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: #7dd3fc; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    }
+    .kpi-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 19px; font-weight: 800; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+    }
+    .panel-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .panel-title { font-size: 15px; font-weight: 700; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
+    .dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; margin-right: 5px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.3px; cursor: pointer; }
+    th:hover { color: var(--accent); }
+    tr.row-item:hover { background: rgba(56, 189, 248, 0.06); }
+    tr.row-selected { background: rgba(56, 189, 248, 0.12); }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .pill-pareto { background: rgba(52, 211, 153, 0.16); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .pill-base { background: rgba(96, 165, 250, 0.16); color: var(--hydrogen); border: 1px solid rgba(96, 165, 250, 0.35); }
+    .pill-dom { background: rgba(248, 113, 113, 0.12); color: var(--red); border: 1px solid rgba(248, 113, 113, 0.3); }
+    .bar-track { width: 72px; height: 6px; background: #1e293b; border-radius: 999px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .wrap-note { white-space: normal; min-width: 240px; max-width: 340px; color: var(--muted); font-size: 12px; }
+    .callout-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .advice-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .advice-card h3 { margin: 0 0 6px; font-size: 13.5px; }
+    .advice-card p { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .footer-meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <div>
+        <div><span class="title-text">Gemini 4 Effort &amp; Efficiency Matrix</span></div>
+        <div class="subtitle" id="subLine">Loading live Gemini 4 data directly from models_master.json...</div>
+      </div>
+      <div class="actions">
+        <a class="btn" href="../index.html">&larr; Back to AI Matrix</a>
+        <button type="button" class="btn active" id="btnLog">Log Cost Axis</button>
+        <button type="button" class="btn" id="btnLin">Linear Cost Axis</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Baseline Reference (1.00&times;)</div>
+        <div class="kpi-val" style="color: var(--hydrogen)">Hydrogen Medium</div>
+        <div class="kpi-sub">AA Index 41.0 &middot; $0.80 eval cost &middot; $1.50/$7.50 per 1M</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">#1 Value Winner (CS101 Default)</div>
+        <div class="kpi-val" style="color: var(--neon)">Neon Low (1.15&times;)</div>
+        <div class="kpi-sub">AA 44.1 (+7.6%) at $0.75 (-6.2% cost, ~0.47&times; tokens)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">#1 Coding Upgrade Sweet Spot</div>
+        <div class="kpi-val" style="color: var(--neon)">Neon Medium (0.56&times;)</div>
+        <div class="kpi-sub">AA 54.9 (+33.9%) at $1.90 — beats H-XHigh &amp; Carbon Low</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Dominated Tiers to Avoid</div>
+        <div class="kpi-val" style="color: var(--amber)">H-XHigh &amp; Carbon*</div>
+        <div class="kpi-sub">Neon beats every Carbon tier in both AA score &amp; dollar cost</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">1. Unified Pareto Frontier &amp; Effort-Scaling Curve (vs. Hydrogen Medium)</div>
+        </div>
+        <div class="legend">
+          <span><span class="dot" style="background: var(--hydrogen)"></span>Hydrogen</span>
+          <span><span class="dot" style="background: var(--neon)"></span>Neon</span>
+          <span><span class="dot" style="background: var(--carbon)"></span>Carbon</span>
+          <span style="color: var(--green)">&#x2504;&#x2504; Pareto Frontier</span>
+        </div>
+      </div>
+      <svg id="frontierSvg" viewBox="0 0 920 340" style="width:100%; height:auto; display:block;"></svg>
+      <div id="hoverReadout" style="margin-top:10px; padding:8px 12px; border-radius:8px; background:var(--card-2); border:1px solid var(--border); font-size:12.5px; color:var(--muted);">
+        Hover or click any point or table row to highlight its exact step deltas.
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">2. Generalized Efficiency Ranking &amp; Dual Indicator Breakdown</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:2px;">
+            Sorted by <strong>Value-per-Dollar Multiplier</strong> = (Score / 41.0) &divide; (Cost / $0.80), paired with <strong>Marginal Gain-to-Cost Ratio</strong> = % Intel Gain &divide; % Cost Increase. Click any column header to re-sort.
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn active" id="btnSortValue">Sort: Value Ratio</button>
+          <button type="button" class="btn" id="btnSortScore">Sort: AA Score</button>
+          <button type="button" class="btn" id="btnSortCost">Sort: Lowest Cost</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="rank">#</th>
+              <th data-sort="label">Model &amp; Effort</th>
+              <th data-sort="aa">AA v5 Score</th>
+              <th data-sort="intelPct">Intel Gain vs Base</th>
+              <th data-sort="cost">Eval Cost &amp; Cost &times;</th>
+              <th data-sort="tokPct">Token Vol vs Base</th>
+              <th data-sort="valueRatio">Value-per-Dollar &darr;</th>
+              <th data-sort="marginalRatio">Marginal (% Intel / % Cost)</th>
+              <th data-sort="pareto">Frontier Status</th>
+              <th>12th-Grade / Intro SWE Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="callout-grid">
+      <div class="advice-card">
+        <h3 style="color: var(--neon)">1. Daily Coding Default: Gemini 4 Neon (Low)</h3>
+        <p>Even at 2&times; Hydrogen's per-token rate ($3/$15 vs $1.50/$7.50), Neon Low consumes ~47% of Hydrogen Medium's token volume—delivering <strong>+7.6% more intelligence</strong> at <strong>6.2% lower cost</strong>.</p>
+      </div>
+      <div class="advice-card">
+        <h3 style="color: var(--hydrogen)">2. Multi-File &amp; Hard Homework: Gemini 4 Neon (Medium)</h3>
+        <p>Pushes intelligence to <strong>54.9 (+33.9%)</strong> for $1.90 (2.38&times;)—almost identical in cost to Hydrogen High ($1.87) while beating both Hydrogen XHigh (54.1 at $3.16) and Carbon Low (54.2 at $7.19).</p>
+      </div>
+      <div class="advice-card">
+        <h3 style="color: var(--amber)">3. Why Skip Hydrogen XHigh &amp; Carbon for Intro SWE?</h3>
+        <p>Hydrogen XHigh (3.95&times; cost) is strictly dominated by Neon Medium. Carbon (8.24&times;&ndash;9.70&times; cost) is beaten on AA Intelligence per dollar by Neon High/XHigh and only pays off on marathon cybersecurity/terminal tasks.</p>
+      </div>
+    </section>
+
+    <div class="footer-meta">
+      <span id="sourceInfo">Data source: /api/ai &rarr; data/ai/models_master.json (single source of truth)</span>
+      <span>Note: Carbon standard pricing $4/$20 effective 2026-12-01 ($2/$10 intro through 2026-11-30).</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const COLORS = { Hydrogen: '#60a5fa', Neon: '#34d399', Carbon: '#f59e0b' };
+      let rows = [];
+      let useLog = true;
+      let sortKey = 'valueRatio';
+      let sortAsc = false;
+      let selectedKey = 'google/gemini-4-neon:medium';
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      async function loadCatalog() {
+        const urls = ['/api/ai', '../../../data/ai/models_master.json'];
+        let payload = null;
+        for (const u of urls) {
+          try {
+            const r = await fetch(u, { cache: 'no-store' });
+            if (r.ok) { payload = await r.json(); break; }
+          } catch (_) {}
+        }
+        if (!payload) {
+          document.getElementById('subLine').textContent = 'Could not load models_master.json. Start Database Manager server or serve via HTTP.';
+          return;
+        }
+        const models = Array.isArray(payload) ? payload : (payload.models || []);
+        const g4 = models.filter(m => m && m.aa_effort_benchmarks && Array.isArray(m.aa_effort_benchmarks.variants));
+        if (!g4.length) {
+          document.getElementById('subLine').textContent = 'No aa_effort_benchmarks found in models_master.json.';
+          return;
+        }
+
+        const baseModel = g4.find(m => m.id === 'google/gemini-4-hydrogen') || g4[0];
+        const baseScore = Number(baseModel.aa_effort_benchmarks.baseline_aa_index || 41.0);
+        const baseCost = Number(baseModel.aa_effort_benchmarks.baseline_eval_cost_usd || 0.80);
+
+        rows = [];
+        g4.forEach(m => {
+          const bench = m.aa_effort_benchmarks;
+          const fam = m.name.replace('Gemini 4 ', '').trim();
+          bench.variants.forEach(v => {
+            if (v.in_10_variant_comparison === false) return;
+            const aa = Number(v.aa_index);
+            const cost = Number(v.eval_cost_usd);
+            const dScore = aa - baseScore;
+            const intelPct = ((aa / baseScore) - 1) * 100;
+            const costMult = cost / baseCost;
+            const costPct = (costMult - 1) * 100;
+            const tokMult = Number(v.est_token_volume_vs_base || 1);
+            const valueRatio = (aa / baseScore) / costMult;
+            let marginalRatio = null;
+            let marginalLabel = 'Baseline (0% / 0%)';
+            if (v.is_baseline) {
+              marginalRatio = 0;
+              marginalLabel = 'Baseline (0% / 0%)';
+            } else if (costPct < 0 && intelPct > 0) {
+              marginalRatio = 999;
+              marginalLabel = 'Free Gain (-6.2% cost)';
+            } else if (costPct > 0) {
+              marginalRatio = intelPct / costPct;
+              marginalLabel = `+${marginalRatio.toFixed(3)}% / +1%`;
+            }
+
+            rows.push({
+              key: `${m.id}:${v.effort}`,
+              family: fam,
+              effort: v.effort.toUpperCase(),
+              label: `${fam} (${v.effort === 'xhigh' ? 'XHigh' : v.effort.charAt(0).toUpperCase() + v.effort.slice(1)})`,
+              short: `${fam[0]}-${v.effort === 'xhigh' ? 'XHi' : v.effort.slice(0, 3).replace(/^./, c => c.toUpperCase())}`,
+              aa, cost, dScore, intelPct, costMult, costPct,
+              tokPct: tokMult * 100,
+              tokMult,
+              valueRatio,
+              marginalRatio,
+              marginalLabel,
+              pareto: Boolean(v.pareto_optimal),
+              isBaseline: Boolean(v.is_baseline),
+              isDefault: Boolean(v.is_default),
+              tier: v.coding_tier || '',
+              note: v.coding_note || '',
+              altCost: v.eval_cost_alt_usd || null
+            });
+          });
+        });
+
+        // Assign canonical value rank
+        const byVal = [...rows].sort((a, b) => b.valueRatio - a.valueRatio);
+        byVal.forEach((r, idx) => { r.rank = idx + 1; });
+
+        document.getElementById('subLine').textContent =
+          `Hydrated live from models_master.json (${g4.length} Gemini 4 families, ${rows.length} effort variants) · Baseline: Hydrogen Medium (AA ${baseScore.toFixed(1)}, $${baseCost.toFixed(2)})`;
+        renderAll();
+      }
+
+      function xPos(mult, W, padL, padR) {
+        if (useLog) {
+          const minL = Math.log10(0.80), maxL = Math.log10(11.2);
+          return padL + ((Math.log10(mult) - minL) / (maxL - minL)) * (W - padL - padR);
+        }
+        return padL + ((mult - 0.5) / 10.0) * (W - padL - padR);
+      }
+
+      function yPos(intelPct, H, padT, padB) {
+        const minY = -4, maxY = 55;
+        return (H - padB) - ((intelPct - minY) / (maxY - minY)) * (H - padT - padB);
+      }
+
+      function svgEl(tag, attrs = {}, text = null) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        if (text !== null) el.textContent = text;
+        return el;
+      }
+
+      function renderChart() {
+        const svg = document.getElementById('frontierSvg');
+        svg.innerHTML = '';
+        const W = 920, H = 340, padL = 62, padR = 54, padT = 18, padB = 40;
+        const byKey = Object.fromEntries(rows.map(r => [r.key, r]));
+
+        [0, 10, 20, 30, 40, 50].forEach(v => {
+          const y = yPos(v, H, padT, padB);
+          svg.appendChild(svgEl('line', {
+            x1: padL, x2: W - padR, y1: y, y2: y,
+            stroke: '#283347', 'stroke-width': v === 0 ? 1.4 : 0.9,
+            'stroke-dasharray': v === 0 ? '5 4' : ''
+          }));
+          svg.appendChild(svgEl('text', {
+            x: padL - 8, y: y + 4, 'text-anchor': 'end', fill: '#93a4bf', 'font-size': '11.5'
+          }, v === 0 ? '0% (41)' : `+${v}%`));
+        });
+
+        const ticks = useLog ? [1, 1.5, 2, 3, 5, 8, 10] : [1, 2, 4, 6, 8, 10];
+        ticks.forEach(m => {
+          const x = xPos(m, W, padL, padR);
+          svg.appendChild(svgEl('line', {
+            x1: x, x2: x, y1: padT, y2: H - padB,
+            stroke: '#283347', 'stroke-width': m === 1 ? 1.4 : 0.9,
+            'stroke-dasharray': m === 1 ? '5 4' : ''
+          }));
+          svg.appendChild(svgEl('text', {
+            x, y: H - padB + 16, 'text-anchor': 'middle', fill: '#93a4bf', 'font-size': '11.5'
+          }, `${m}x`));
+        });
+
+        svg.appendChild(svgEl('text', {
+          x: (padL + W - padR) / 2, y: H - 6, 'text-anchor': 'middle',
+          fill: '#93a4bf', 'font-size': '12', 'font-weight': '600'
+        }, `Token Cost Multiplier vs. Hydrogen Medium (1.00x = $0.80) [${useLog ? 'Log Scale' : 'Linear Scale'}]`));
+
+        svg.appendChild(svgEl('text', {
+          x: 16, y: (padT + H - padB) / 2, 'text-anchor': 'middle',
+          fill: '#93a4bf', 'font-size': '12', 'font-weight': '600',
+          transform: `rotate(-90 16 ${(padT + H - padB) / 2})`
+        }, 'Intelligence Gain vs. Base (%)'));
+
+        // Intro Coding Sweet Spot
+        const sx1 = xPos(0.85, W, padL, padR), sx2 = xPos(2.75, W, padL, padR);
+        const sy1 = yPos(38, H, padT, padB), sy2 = yPos(4, H, padT, padB);
+        svg.appendChild(svgEl('rect', {
+          x: sx1, y: sy1, width: Math.max(20, sx2 - sx1), height: Math.max(20, sy2 - sy1),
+          rx: 10, fill: '#34d399', 'fill-opacity': '0.08', stroke: '#34d399', 'stroke-opacity': '0.35'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: sx1 + 10, y: sy1 + 16, fill: '#34d399', 'font-size': '11.5', 'font-weight': '700'
+        }, '12th-Grade / Intro SWE Sweet Spot'));
+
+        // Pareto frontier
+        const paretoKeys = [
+          'google/gemini-4-neon:low',
+          'google/gemini-4-hydrogen:high',
+          'google/gemini-4-neon:medium',
+          'google/gemini-4-neon:high',
+          'google/gemini-4-neon:xhigh'
+        ].filter(k => byKey[k]);
+
+        svg.appendChild(svgEl('polyline', {
+          points: paretoKeys.map(k => `${xPos(byKey[k].costMult, W, padL, padR).toFixed(1)},${yPos(byKey[k].intelPct, H, padT, padB).toFixed(1)}`).join(' '),
+          fill: 'none', stroke: '#34d399', 'stroke-width': 2.2, 'stroke-dasharray': '6 4'
+        }));
+
+        // Family effort curves
+        [
+          { fam: 'Hydrogen', keys: ['google/gemini-4-hydrogen:medium', 'google/gemini-4-hydrogen:high', 'google/gemini-4-hydrogen:xhigh'] },
+          { fam: 'Neon', keys: ['google/gemini-4-neon:low', 'google/gemini-4-neon:medium', 'google/gemini-4-neon:high', 'google/gemini-4-neon:xhigh'] },
+          { fam: 'Carbon', keys: ['google/gemini-4-carbon:low', 'google/gemini-4-carbon:medium', 'google/gemini-4-carbon:high'] }
+        ].forEach(chain => {
+          const pts = chain.keys.filter(k => byKey[k]).map(k =>
+            `${xPos(byKey[k].costMult, W, padL, padR).toFixed(1)},${yPos(byKey[k].intelPct, H, padT, padB).toFixed(1)}`
+          ).join(' ');
+          svg.appendChild(svgEl('polyline', {
+            points: pts, fill: 'none', stroke: COLORS[chain.fam], 'stroke-width': 2, 'stroke-opacity': '0.75'
+          }));
+        });
+
+        const OFFSETS = {
+          'google/gemini-4-hydrogen:medium': [9, 15, 'start'],
+          'google/gemini-4-neon:low':        [9, -8, 'start'],
+          'google/gemini-4-hydrogen:high':   [9, 14, 'start'],
+          'google/gemini-4-neon:medium':     [-9, -9, 'end'],
+          'google/gemini-4-hydrogen:xhigh':  [9, 14, 'start'],
+          'google/gemini-4-neon:high':       [-9, -9, 'end'],
+          'google/gemini-4-neon:xhigh':      [-9, -9, 'end'],
+          'google/gemini-4-carbon:low':      [0, 16, 'middle'],
+          'google/gemini-4-carbon:medium':   [-10, 4, 'end'],
+          'google/gemini-4-carbon:high':     [9, 4, 'start']
+        };
+
+        rows.forEach(r => {
+          const cx = xPos(r.costMult, W, padL, padR);
+          const cy = yPos(r.intelPct, H, padT, padB);
+          const isSel = r.key === selectedKey;
+          const g = svgEl('g', { style: 'cursor:pointer;' });
+          if (isSel) {
+            g.appendChild(svgEl('circle', {
+              cx, cy, r: 12, fill: COLORS[r.family], 'fill-opacity': '0.22',
+              stroke: COLORS[r.family], 'stroke-width': 1.6
+            }));
+          }
+          if (r.isBaseline) {
+            g.appendChild(svgEl('rect', {
+              x: cx - 6, y: cy - 6, width: 12, height: 12, rx: 2,
+              fill: COLORS[r.family], stroke: '#ffffff', 'stroke-width': 1.8
+            }));
+          } else {
+            g.appendChild(svgEl('circle', {
+              cx, cy, r: r.pareto ? 6.5 : 5,
+              fill: r.pareto ? COLORS[r.family] : '#131926',
+              stroke: COLORS[r.family], 'stroke-width': 2.2
+            }));
+          }
+          const [dx, dy, anchor] = OFFSETS[r.key] || [8, -8, 'start'];
+          g.appendChild(svgEl('text', {
+            x: cx + dx, y: cy + dy, 'text-anchor': anchor,
+            fill: isSel ? '#ffffff' : '#cbd5e1',
+            'font-size': isSel ? '12' : '11',
+            'font-weight': isSel || r.pareto ? '700' : '500'
+          }, `${r.label} (${r.valueRatio.toFixed(2)}x)`));
+
+          g.addEventListener('mouseenter', () => selectRow(r.key));
+          g.addEventListener('click', () => selectRow(r.key));
+          svg.appendChild(g);
+        });
+      }
+
+      function renderTable() {
+        const sorted = [...rows].sort((a, b) => {
+          let av = a[sortKey], bv = b[sortKey];
+          if (sortKey === 'marginalRatio') {
+            av = av === null ? -999 : av;
+            bv = bv === null ? -999 : bv;
+          }
+          if (typeof av === 'string') return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+          return sortAsc ? (av - bv) : (bv - av);
+        });
+
+        const tbody = document.getElementById('matrixBody');
+        tbody.innerHTML = sorted.map(r => {
+          const isSel = r.key === selectedKey;
+          const statusPill = r.isBaseline
+            ? '<span class="pill pill-base">Baseline</span>'
+            : (r.pareto ? '<span class="pill pill-pareto">Pareto Optimal</span>' : '<span class="pill pill-dom">Dominated</span>');
+          const valW = Math.min(100, Math.round((r.valueRatio / 1.15) * 100));
+          const valCol = r.valueRatio >= 1.0 ? '#34d399' : (r.valueRatio >= 0.5 ? '#38bdf8' : '#f59e0b');
+          const altTxt = r.altCost ? ` (alt $${r.altCost.toFixed(2)})` : '';
+          return `
+            <tr class="row-item ${isSel ? 'row-selected' : ''}" data-key="${escapeHtml(r.key)}">
+              <td><strong>#${r.rank}</strong></td>
+              <td><span class="dot" style="background:${COLORS[r.family]}"></span><strong>${escapeHtml(r.label)}</strong>${r.isDefault ? ' <span style="color:var(--muted);font-size:11px;">(default)</span>' : ''}</td>
+              <td><strong>${r.aa.toFixed(1)}</strong></td>
+              <td style="color:var(--green)">+${r.dScore.toFixed(1)} (+${r.intelPct.toFixed(1)}%)</td>
+              <td>$${r.cost.toFixed(2)}${altTxt} &middot; <strong>${r.costMult.toFixed(2)}&times;</strong> (${r.costPct >= 0 ? '+' : ''}${r.costPct.toFixed(0)}%)</td>
+              <td>${r.tokPct.toFixed(0)}% (${r.tokMult.toFixed(2)}&times;)</td>
+              <td>
+                <span class="bar-track"><span class="bar-fill" style="width:${valW}%; background:${valCol};"></span></span>
+                <strong>${r.valueRatio.toFixed(2)}&times;</strong>
+              </td>
+              <td>${escapeHtml(r.marginalLabel)}</td>
+              <td>${statusPill}</td>
+              <td class="wrap-note"><strong>${escapeHtml(r.tier)}:</strong> ${escapeHtml(r.note)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('tr').forEach(tr => {
+          tr.addEventListener('click', () => selectRow(tr.dataset.key));
+        });
+      }
+
+      function renderHover() {
+        const r = rows.find(x => x.key === selectedKey);
+        if (!r) return;
+        document.getElementById('hoverReadout').innerHTML =
+          `<strong style="color:${COLORS[r.family]}">${escapeHtml(r.label)}</strong> &mdash; Rank <strong>#${r.rank}</strong> | AA v5: <strong>${r.aa.toFixed(1)}</strong> (+${r.intelPct.toFixed(1)}%) | Eval Cost: <strong>$${r.cost.toFixed(2)}</strong> (${r.costMult.toFixed(2)}&times;) | Tokens: ~${r.tokPct.toFixed(0)}% | Value Ratio: <strong>${r.valueRatio.toFixed(2)}&times;</strong> | Marginal: <strong>${escapeHtml(r.marginalLabel)}</strong> &mdash; ${escapeHtml(r.note)}`;
+      }
+
+      function selectRow(key) {
+        selectedKey = key;
+        renderChart();
+        renderTable();
+        renderHover();
+      }
+
+      function renderAll() {
+        renderChart();
+        renderTable();
+        renderHover();
+      }
+
+      document.getElementById('btnLog').addEventListener('click', () => {
+        useLog = true;
+        document.getElementById('btnLog').classList.add('active');
+        document.getElementById('btnLin').classList.remove('active');
+        renderChart();
+      });
+      document.getElementById('btnLin').addEventListener('click', () => {
+        useLog = false;
+        document.getElementById('btnLin').classList.add('active');
+        document.getElementById('btnLog').classList.remove('active');
+        renderChart();
+      });
+      document.getElementById('btnSortValue').addEventListener('click', () => {
+        sortKey = 'valueRatio'; sortAsc = false; renderTable();
+      });
+      document.getElementById('btnSortScore').addEventListener('click', () => {
+        sortKey = 'aa'; sortAsc = false; renderTable();
+      });
+      document.getElementById('btnSortCost').addEventListener('click', () => {
+        sortKey = 'cost'; sortAsc = true; renderTable();
+      });
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const k = th.dataset.sort;
+          if (sortKey === k) sortAsc = !sortAsc;
+          else { sortKey = k; sortAsc = (k === 'rank' || k === 'cost' || k === 'label'); }
+          renderTable();
+        });
+      });
+
+      loadCatalog();
+    })();
+  </script>
+  <script src="../../shared/nav.js"></script>
+</body>
+</html>

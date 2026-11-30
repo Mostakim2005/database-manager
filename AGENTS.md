@@ -1,85 +1,68 @@
 # Project Operating Instructions (`AGENTS.md`)
-> **Notice:** This project inherits user persona, confirmation gates, OS-default vs. Shared Libraries/Ecosystem Registry rules, GitHub-first CI/CD defaults, Top-Secret Local-Only rules, on-demand `AUDITS.md`/`UIUX.md` and Downloads-folder disposable report routing, pre-commit doc sync, visual standards, and documentation blueprints from the global master `AGENTS.md`. Do not duplicate those rules here.
+> **Notice:** This project inherits user profile, confirmation gates, OS-default vs. Shared Libraries/Ecosystem Registry rules, GitHub-first CI/CD defaults, Top-Secret Local-Only rules, closed-loop `AUDITS.md`/`UIUX.md` and `Downloads\` report routing, pre-commit doc sync, and visual/doc standards from master `AGENTS.md`. Do not duplicate those rules here.
 
 ## 1. Repository Classification & Tech Stack
+* **Project Name:** Database Manager
 * **Verification Mode:** `[GitHub-First (Remote Configured)]`
 * **Remote Repository:** `https://github.com/Mostakim2005/database-manager`
-* **Runtime / Language:** Python 3.10+ (Standard Library only), Node.js v20+ / ES6 (for web components & parsers)
-* **Framework / Host:** Built-in `http.server` + Vanilla HTML5/CSS3/ES6 Dashboards + SQLite3
-* **Target OS / Build Output:** Cross-platform local web portal (`http://127.0.0.1:8770`), Terminal CLI (`python src/server.py --cli`), and Windows launch scripts (`start-server.bat`, `run-cli.bat`)
-* **Shared Libraries & Local Ports:** Local HTTP server port `8770`.
+* **Runtime / Language:** Python 3.10+ — the core (server, export, verify, federation, CLI) is standard library only; optional scraping extras come from `requirements-scrapers.txt`
+* **Framework / Host:** `http.server` + vanilla HTML5/CSS3/ES6 safe-DOM dashboards + SQLite 3
+* **Target OS / Build Output:** Cross-platform local portal on `http://127.0.0.1:8770`, terminal CLI, and the Windows launchers `start-server.bat` / `run-cli.bat`
+* **Shared Libraries & Local Ports:** Portal `8770`; CLIProxyAPI `127.0.0.1:8317` (reached only through the backend proxy); shared media datasets in `%LOCALAPPDATA%\SharedLibraries\media-mappings\`; `media-lookup.exe` installed to `~/.local/bin/`
 
 ## 2. Verification & Build Commands (Mirrored in CI)
+*(These run in `.github/workflows/ci.yml` on push/PR; `local-ci.ps1` mirrors the same stages for Windows.)*
 * **CLI Smoke Test:** `python src/server.py --cli` (or `--cli "claude" --json`)
 * **Unit & Regression Tests:** `python -m unittest discover -s tests -v`
-* **SQLite Compilation & Verification:** `python src/db_export.py --verify` & `python src/db_verify.py` (supports aliases, e.g. `--domain learning`)
-* **Domain Scaffold & Scraper Stack Probe:** `python src/db_export.py --init-domain <name>` & `python src/scrapers/test_stack.py`
-* **Live Scraper Probing & BD Retail Sync:** `python src/scrapers/test_stack.py --live --dry-run` & `python src/scrapers/bd_hardware.py --dry-run`
+* **SQLite Compilation & Verification:** `python src/db_export.py` then `python src/db_export.py --verify` then `python src/db_verify.py` (supports aliases, e.g. `--domain learning`)
+* **Domain Scaffold:** `python src/db_export.py --init-domain <name>`
+* **Scraper Stack Probe:** `python src/scrapers/test_stack.py` (offline fixtures) and `--live --dry-run` (network probe)
+* **BD Retail Sync:** `python src/scrapers/bd_hardware.py --dry-run`
 * **Game Benchmark Ingest:** `python src/scrapers/benchmark_ingest.py --verify`
-* **Compatibility Engine & Catalog Classifiers:** `python src/compatibility_engine.py --demo` & `python src/catalog_classifier.py --ai --chinese-oss` & `python src/catalog_classifier.py --media` & `python src/catalog_classifier.py --github`
-* **Media Catalog, Refresh & Link Health CLI:** `python src/media/cli.py --verify --json`, `python src/media/cli.py --doctor --json`, `python src/media/cli.py --discover-new --offline`, `python src/media/cli.py --check-links`, `media-lookup status` (Go CLI in `~/.local/bin/`)
-* **GitHub Repositories & CI Health CLI:** `python src/github/cli.py --verify --json`, `python src/github/cli.py --doctor --json`, `python src/github/cli.py --check-local --json`, `python src/github/cli.py --export`
+* **Compatibility Engine & Classifiers:** `python src/compatibility_engine.py --demo`, `python src/catalog_classifier.py --games`, `--ai --chinese-oss`, `--media`, `--github`
+* **Media Catalog CLI:** `python src/media/cli.py --verify --json`, `--doctor --json`, `--discover-new --offline --limit 3`, `--check-links`
+* **GitHub Repo CLI:** `python src/github/cli.py --verify --json`, `--doctor --json`
 * **Python Syntax Check:** `python -m py_compile src/server.py src/agent_proxy.py src/book_sync.py src/db_export.py src/db_hub.py src/db_verify.py src/scrapers/base.py src/scrapers/adapters.py src/scrapers/test_stack.py src/scrapers/bd_hardware.py src/scrapers/benchmark_ingest.py src/scrapers/multi_site_components.py src/scrapers/multi_site_games.py src/scrapers/multi_site_ai.py src/compatibility_engine.py src/catalog_classifier.py src/media/__init__.py src/media/fetch_helper.py src/media/crawler.py src/media/indexer.py src/media/matcher.py src/media/mappings.py src/media/adaptation_refresh.py src/media/link_health.py src/media/poster_cache.py src/media/franchise_builder.py src/media/cli.py src/github/__init__.py src/github/local_sync.py src/github/scanner.py src/github/exporter.py src/github/cli.py`
-* **JSON Schema Verification:** `python -c "import json; json.load(open('data/registry.json', encoding='utf-8')); json.load(open('data/pc/pc.json', encoding='utf-8')); json.load(open('data/games/games.json', encoding='utf-8')); json.load(open('data/ai/models_master.json', encoding='utf-8')); json.load(open('data/media/media_catalog.json', encoding='utf-8')); json.load(open('data/book/books.json', encoding='utf-8')); json.load(open('data/phone/phones.json', encoding='utf-8')); json.load(open('data/github/repos_public.json', encoding='utf-8')); json.load(open('data/ai/taxonomy.json', encoding='utf-8')); json.load(open('data/games/taxonomy.json', encoding='utf-8'))"`
+* **JSON Schema Validation:** `python -c "import json; [json.load(open(p, encoding='utf-8')) for p in ('data/registry.json','data/pc/pc.json','data/games/games.json','data/ai/models_master.json','data/media/media_catalog.json','data/book/books.json','data/phone/phones.json','data/github/repos_public.json','data/ai/taxonomy.json','data/games/taxonomy.json')]"`
+* **Structure & Doc Parity:** `python tools/doc_parity_check.py` (UTF-8 no-BOM, doc headers, `[TYPE: Slug]` cross-links, live `path :: symbol` anchors, no HTML in `docs/`)
 * **Local Verification Runner:** `powershell -NoProfile -ExecutionPolicy Bypass -File .\local-ci.ps1`
 
 ## 3. Repository Directory Structure & Conventions
-* `data/` - Normalized master datasets across 7 registered domains (`groups`, `display_name`, `aliases` defined in `registry.json`):
-  * `data/pc/` - Unified PC hardware catalog (82 parts across 12 categories: CPUs, 15 GPUs incl. Steam Ref GTX 1060 / RX 580 + RTX 2060 Super / 2070 / 2070 Super, motherboards, RAM, SSDs incl. 2TB/4TB NVMe, HDDs, PSUs, displays, peripherals) + `psu` transient excursion rules (`pc.json`, `schema.json`).
-  * `data/games/` - Unified PC & strategy games database (`195` titles: `105` owned Steam + `90` wishlist), `488` measured/projected benchmark rows across the canonical 8-GPU progressive ladder (`benchmarks.csv`), GPU/storage compatibility links, and taxonomy (`games.json`, `games.js`, `taxonomy.json`, `schema.json`).
-    * **Mandatory Game Benchmark Update Rule:** Whenever adding new games or updating game benchmarks in the future, always populate/update benchmark telemetry for the user's PC (`AMD Ryzen 5 5600GT` + `vega-7-igpu`) AND all 7 progressive upgrade GPUs (`rx-580-8gb`, `gtx-1660-super`, `rtx-2060-super`, `rx-6600`, `rtx-2070`, `rtx-3060`, `rtx-2070-super`) defined in `data/games/taxonomy.json -> benchmark_gpu_ladder`.
-  * `data/ai/` - Live tri-source verified AI model pricing, Artificial Analysis v5 scores, capabilities, and origin taxonomy (`48` strict current-gen 2026 models in `models_master.*`, `taxonomy.json`, gitignored `live_cache/`). Decoupled from local VRAM hardware.
-  * `data/media/` - Interconnected Media & Adaptations catalog (`media_catalog.json`, `schema.json`, gitignored `sitemaps/*.xml` & `poster_cache/`) covering comics, light/web novels, anime, donghua, fan motion, movies, and TV series with per-tier posters, descriptions, official/unofficial links, and NSFW filtering.
-  * `data/book/` - Book collection & reading tracker (`books.json` with 3,618 sanitized books incl. 3,605 Alexandria volumes, `schema.json`, gitignored `local_library.json`), rename-ready with `learning`/`reading` aliases.
-  * `data/phone/` - Mobile phone specifications & supported games/apps matrix (`phones.json`, `schema.json`).
-  * `data/github/` - Sanitized public GitHub repository snapshot (`repos_public.json`, `schema.json`, gitignored `live_cache.json`, `sync_state.json`, `local_roots.json`).
-  * `data/registry.json` - Central registry with domain groups (`pc_gaming`, `ai_models`, `media_knowledge`, `mobile`, `devops`), `display_name`, `short_label`, `aliases`, and cross-domain views (`games` <-> `pc`).
-* `web/` - Registry-driven dynamic portal and safe-DOM domain dashboards:
-  * `web/index.html` - Dynamic grouped Portal + `#home` Main Overview Hub with Cross-Domain AI Ask Bar reading `/api/status` & `/api/domains`.
-  * `web/shared/nav.js` - Safe-DOM sticky global domain switcher bar injected on standalone domain pages (hidden inside portal iframes).
-  * `web/pc/` - Unified PC Parts, CPUs, GPUs & PSU Transient Guard + compatibility build checker.
-  * `web/games/` - GameRank cards & table simulator using canonical `pc` GPU keys.
-  * `web/ai/` - Interactive live `/api/ai` Model Matrix (`index.html`, local `vendor/chart.umd.min.js`) with async tri-source refresh + progress bar, multi-row dense & wide table views, collapsible filters/advisor, and Pareto non-overlapping scatter labels.
-  * `web/media/` - Media & Adaptations explorer, franchise relation chips, doctor, and link audit view.
-  * `web/book/` - Book & Reading tracker UI (safe DOM only).
-  * `web/phone/` - Phone Specs & Supported Games/Apps UI (safe DOM only).
-  * `web/github/` - GitHub Repositories, CI health, upstream drift, and report export view (safe DOM only).
-* `src/` - Server, CLI, and data processing utilities:
-  * `src/server.py` - Standard library HTTP web server on port `8770`, async refresh/local-sync endpoints, CLIProxyAPI proxy routes, and multi-domain CLI search engine.
-  * `src/agent_proxy.py` - CLIProxyAPI (`127.0.0.1:8317/v1`) and Google/Antigravity account status discovery, auto-launcher, and AI report/summary/Q&A client.
-  * `src/db_export.py` - Consolidated (`data/database.sqlite`) and strictly table-isolated per-domain (`data/<domain>/<domain>.sqlite`) SQLite compilation pipeline.
-  * `src/db_hub.py` - In-memory SQLite ATTACH federation (`games` <-> `pc` views) and alias resolution (`resolve_domain_key`).
-  * `src/db_verify.py` - Domain schema integrity (`required_by_category`, types, enums, `[min, max]` ranges) and alias resolver.
-  * `src/compatibility_engine.py` - Full PC component and peripheral compatibility validator reading `data/pc/pc.json`.
-  * `src/catalog_classifier.py` - Multi-axis taxonomy classifiers for AI models, PC games, media entries, and GitHub repos.
-  * `src/media/` - Media sitemap crawler, matcher, SharedLibraries cross-ID mappings & adaptation discovery, multi-tier franchise builder, gitignored local poster cacher, adaptation refresher, link health checker (`cli.py`, `fetch_helper.py`, `crawler.py`, `indexer.py`, `matcher.py`, `mappings.py`, `franchise_builder.py`, `poster_cache.py`, `adaptation_refresh.py`, `link_health.py`).
-  * `tools/media-lookup-cli/` - Standalone zero-dependency Go CLI (`media-lookup.exe` installed to `~/.local/bin/`) reading `%LOCALAPPDATA%\SharedLibraries\media-mappings\` + AniList/Bangumi/IMDb for cross-language reuse.
-  * `src/github/` - GitHub `gh api` scanner with live progress/cancel/single-repo refresh, local-vs-web git reconciliation (`local_sync.py`), activity/CI/fork triage, Markdown report exporter, and CLI (`scanner.py`, `local_sync.py`, `exporter.py`, `cli.py`).
-  * `src/scrapers/` - Multi-tier scraping stack (`base.py`, `adapters.py`, `test_stack.py`, `bd_hardware.py`, `benchmark_ingest.py`, `multi_site_*`).
-  * `src/update_models.ps1` - Upstream AI benchmark data fetcher and normalizer.
-  * `src/hardware_planner_obsidian/` - Complete archived Obsidian plugin source for PC hardware planning.
-* `docs/` - Core Markdown documentation suite (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`). Scan with `grep -A 1 "^### \[" docs/`.
-* `local-ci.ps1` - Local verification runner emitting patch-ready failure reports directly to `%USERPROFILE%\Downloads\`.
+* `data/` — one folder per registered domain (`pc`, `games`, `ai`, `media`, `book`, `phone`, `github`) plus `data/registry.json`, which owns `groups`, `display_name`, `short_label`, `aliases`, and `cross_domain_views`. Compiled `*.sqlite` files and live caches are gitignored; the JSON catalogs are the committed source of truth.
+* **Mandatory game benchmark convention:** every new game or benchmark refresh must fill all 8 progressive GPUs in `data/games/taxonomy.json :: benchmark_gpu_ladder` (`vega-7-igpu`, `rx-580-8gb`, `gtx-1660-super`, `rtx-2060-super`, `rx-6600`, `rtx-2070`, `rtx-3060`, `rtx-2070-super`) paired with the `AMD Ryzen 5 5600GT` baseline, or `benchmarks.csv` and the `pc` joins drift apart.
+* `web/` — `web/index.html` is the registry-driven portal; each domain has its own safe-DOM dashboard (`web/pc/`, `web/games/`, `web/ai/`, `web/media/`, `web/book/`, `web/phone/`, `web/github/`). `web/shared/nav.js` injects the cross-domain switcher bar on standalone pages.
+* `src/` — `server.py` (portal, REST API, CLI search), `db_export.py` (SQLite compilation), `db_hub.py` (ATTACH federation), `db_verify.py` (schema contracts), `compatibility_engine.py`, `catalog_classifier.py`, `agent_proxy.py`, `book_sync.py`, plus the `media/`, `github/`, and `scrapers/` packages.
+* `tests/` — `unittest` suites split by concern: `test_database_manager.py` (export, CLI, HTTP), `test_multidb_and_scrapers.py` (domains, federation, scrapers, media), `test_compatibility_and_classifiers.py` (PC rules, taxonomies), `test_github_domain.py` (scanner, triage, CSRF, CLIProxy).
+* `tools/` — `media-lookup-cli/` (standalone Go CLI) and `doc_parity_check.py` (the Stage 9 doc/anchor validator).
+* `docs/` — the three-doc suite (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`) plus deep dives in `docs/modules/`. Scan dynamically with `grep -n -A 1 "^### \[" docs/` and read only the matched slice.
+* `preview/` — on-demand HTML/CSS/JS visual previews only; never place HTML inside `docs/`.
+* `.github/workflows/ci.yml` — authoritative verification runner; `local-ci.ps1` — local Windows mirror that writes patch-ready failure reports to `%USERPROFILE%\Downloads\`.
 
 ## 4. Critical Trap Pointers (1-Line Warnings Only)
-* **TRAP 1:** Never parse context tokens with naive `int()` without handling '1M' or '200k' suffix strings — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: String-Suffix-Context-Window-Parsing]`.
-* **TRAP 2:** High-TDP GPUs (>= 250W) cause 2.0x microsecond transient excursions that trip 550W PSU OCP — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: High-TDP-Transient-Power-Spikes]`.
-* **TRAP 3:** Never redirect binary streams in PowerShell when updating models — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Binary-Redirection-Encoding-In-Powershell]`.
-* **TRAP 4:** Effort simulation deltas must normalize `ultra` vs `ultra_high` schema keys to prevent NaN scores — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Effort-Simulation-Key-Mismatch]`.
-* **TRAP 5:** In selectolax 1.0+, use `selectolax.lexbor.LexborHTMLParser` to avoid deprecated Modest backend — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Selectolax-Lexbor-Deprecation-In-Python-3-13-Plus]`.
-* **TRAP 6:** Star Tech price spans concatenate `.price-new` and `.price-old` into merged numbers unless targeting `.price-new` first — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Star-Tech-Price-Span-Concatenation]`.
-* **TRAP 7:** SQLite parameter binding rejects Python dictionaries; serialize objects with `json.dumps()` — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: SQLite-Dict-Parameter-Binding-Error]`.
-* **TRAP 8:** Budget motherboards lack USB-C DP-Alt-Mode; route drawing pen displays via 3-in-1 HDMI + USB to GPU — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Motherboard-USB-C-DP-Alt-Mode-Absence]`.
-* **TRAP 9:** SMR hard drives cause severe IO-wait stutter and game freezes; keep games on NVMe SSD or CMR drives — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: SMR-HDD-Gaming-IOWait-Freezes]`.
-* **TRAP 10:** Sanitize JSON lowercase booleans to Python `True`/`False` to prevent `NameError: name 'true' is not defined` — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: JavaScript-Booleans-In-Python-Dictionaries]`.
-* **TRAP 11:** Flag price spreads >20% across retailers as `spread_alert` for SKU mismatch check — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Multi-Site-Retailer-Price-Spread-SKU-Mismatch]`.
-* **TRAP 12:** Filter YouTube description regex to benchmark keywords to prevent refresh rates from corrupting FPS — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: YouTube-Description-FPS-Regex-Noise]`.
-* **TRAP 13:** Never call `.is_integer()` directly on `int` types in Python 3.11 CI — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Int-Object-Has-No-Attribute-Is-Integer-Python-3-11]`.
-* **TRAP 14:** `api.jikan.moe` times out from this host and Viki/iQIYI return JS-rendered HTTP 200 shells — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Manga-Jikan-And-JS-Rendered-Search-Pages]`.
-* **TRAP 15:** Obsidian markdown sync was retired; keep private MEGA links out of public `data/media/media_catalog.json` — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Obsidian-Manhua-Vault-Outlander-Preservation]`.
-* **TRAP 16:** Never commit `data/github/live_cache.json` or raw private repo metadata into public `repos_public.json` — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: GitHub-Live-Cache-Private-Repo-Leak]`.
-* **TRAP 17:** Guard `latest_run` and `conclusion` against `None` in GitHub exporters/triage — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: GitHub-Latest-Run-And-Conclusion-None]`.
-* **TRAP 18:** Compare `recent_commits` HEAD date against `pushed_at` to avoid false-active triage on metadata bumps like `dataview-fork` — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Dataview-Fork-Push-Timestamp-Anomaly]`.
-* **TRAP 19:** `db_verify.py` unpacks `ranges` entries as `[min, max]` arrays rather than `{min, max}` objects — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Schema-Json-Range-Bounds-Must-Be-Arrays]`.
-* **TRAP 20:** Steam `storesearch` ranks sequels ahead of exact matches and delisted/bundled apps omit `price_overview` — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Steam-Storesearch-Sequel-Ranking-And-Bundle-Prices]`.
-* **TRAP 21:** Placing badges inside `-webkit-text-fill-color: transparent` headings hides badge text and PowerShell HTML bundling injects UTF-8 mojibake — see `docs/DECISIONS_AND_TRAPS.md` -> `[TRAP: Gradient-Heading-Fill-Inheritance-And-HTML-Mojibake]`.
+*(Keyed by `[TRAP: <Slug>]`. Full rationale, `Why This Trap Exists`, and `Protected Code Anchors` live in `docs/DECISIONS_AND_TRAPS.md` and `docs/modules/traps-detail.md`.)*
+* **`[TRAP: String-Suffix-Context-Window-Parsing]`:** Never call `int()` on context tokens — `'1M'` / `'200k'` suffixes must route through `parse_context_window`.
+* **`[TRAP: Selectolax-Lexbor-Deprecation-In-Python-3-13-Plus]`:** Import `selectolax.lexbor.LexborHTMLParser`, never the deprecated Modest `parser.HTMLParser`.
+* **`[TRAP: Star-Tech-Price-Span-Concatenation]`:** Read `.price-new` before `.p-item-price`, or sale and regular prices concatenate into a 7-figure number.
+* **`[TRAP: SQLite-Dict-Parameter-Binding-Error]`:** `json.dumps()` nested objects before binding; SQLite rejects `dict` parameters.
+* **`[TRAP: Motherboard-USB-C-DP-Alt-Mode-Absence]`:** Budget AM4 boards do not route DP-Alt-Mode — drawing pens need 3-in-1 HDMI + USB to the GPU.
+* **`[TRAP: SMR-HDD-Gaming-IOWait-Freezes]`:** Never recommend SMR drives for game libraries; they freeze on Steam/Windows background writes.
+* **`[TRAP: High-TDP-Transient-Power-Spikes]`:** Never size the 550W PSU from TDP alone — apply the 1.35x / 1.65x / 2.0x transient multipliers.
+* **`[TRAP: Effort-Simulation-Key-Mismatch]`:** Normalize `ultra` vs `ultra_high` effort keys or every simulated score becomes `NaN`.
+* **`[TRAP: Binary-Redirection-Encoding-In-Powershell]`:** Use `-OutFile` / `WriteAllBytes`; PowerShell `>` corrupts binary downloads.
+* **`[TRAP: JavaScript-Booleans-In-Python-Dictionaries]`:** Sanitize pasted JSON `true`/`false`/`null` to `True`/`False`/`None` or `json.loads`.
+* **`[TRAP: Multi-Site-Retailer-Price-Spread-SKU-Mismatch]`:** Flag >20% spreads as `spread_alert` for SKU review; never silently pick a winner across cooler tiers.
+* **`[TRAP: YouTube-Description-FPS-Regex-Noise]`:** Restrict FPS extraction to benchmark chapter or `avg` / `1% low` lines; `144Hz` is not a frame rate.
+* **`[TRAP: Int-Object-Has-No-Attribute-Is-Integer-Python-3-11]`:** Call `.is_integer()` only on floats — CI runs Python 3.11.
+* **`[TRAP: Manga-Jikan-And-JS-Rendered-Search-Pages]`:** Jikan times out here and Viki/iQIYI return JS shells — treat empty HTTP 200 as inconclusive.
+* **`[TRAP: Obsidian-Manhua-Vault-Outlander-Preservation]`:** Never commit private MEGA links; Obsidian write-back is retired and `Outlander` stays a clean `tv_series` record.
+* **`[TRAP: Schema-Json-Range-Bounds-Must-Be-Arrays]`:** Author `ranges` as `[min, max]` arrays; `{min, max}` objects crash `db_verify.py`.
+* **`[TRAP: GitHub-Live-Cache-Private-Repo-Leak]`:** Keep `live_cache.json` gitignored and filter `is_private` out of `repos_public.json`.
+* **`[TRAP: GitHub-Latest-Run-And-Conclusion-None]`:** Unwrap with `r.get("latest_run") or {}` and handle a `None` conclusion.
+* **`[TRAP: Dataview-Fork-Push-Timestamp-Anomaly]`:** Compare HEAD commit date to `pushed_at`; metadata bumps fake activity on dormant forks.
+* **`[TRAP: Steam-Storesearch-Sequel-Ranking-And-Bundle-Prices]`:** Match exact titles before `items[0]`, and never read a missing `price_overview` as free-to-play.
+* **`[TRAP: Gradient-Heading-Fill-Inheritance-And-HTML-Mojibake]`:** Gradient fills go on a text-only span sibling to badges; keep `; charset=utf-8` on HTML/JS/CSS and write UTF-8 without BOM.
+* **`[TRAP: Stale-Server-Process-Masking-New-Async-Endpoints]`:** Restart `server.py` after route edits — static files reload instantly, in-memory handlers do not.
+* **`[TRAP: IMDb-Title-WAF-And-MangaUpdates-Ambiguous-NSFW-Similarity]`:** Use IMDb suggestion JSON, not `www.imdb.com/title/`, and gate MangaUpdates NSFW flags behind strict similarity.
+* **`[TRAP: Stale-Static-Iframe-Cache-On-Local-HTTPServer]`:** Emit `Cache-Control: no-store` and version iframe `src` URLs with `?v=<server_build>`.
+* **`[TRAP: Chart-Canvas-Destruction]`:** Archived Obsidian plugin scope — call `.destroy()` before re-instantiating Chart.js.
+* **`[TRAP: Single-Rail-12V-Transient-Overshoot]`:** Archived Obsidian plugin scope — never bypass the 550W single-rail transient ceiling for Zen 3 + high-draw GPUs.

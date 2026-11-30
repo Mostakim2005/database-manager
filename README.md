@@ -13,10 +13,10 @@
 1. **⚡ PC & Hardware (`pc`, group `pc_gaming`):** 82 unified components across 12 categories (10 CPUs, 15 GPUs, PSUs, motherboards, RAM, SSDs, HDDs, displays, peripherals) with microsecond PSU transient excursion safety calculators (1.35×–2.0×) and Bangladesh multi-retailer pricing (Star Tech, Ryans, UCC).
 2. **🎮 PC Games (`games`, group `pc_gaming`):** 195 owned/wishlist PC & strategy titles benchmarked against an **AMD Ryzen 5 5600GT (Vega 7 iGPU)** baseline + 8-GPU progressive ladder (`488` real-world/projected FPS runs in `benchmarks.csv` ↔ `v_game_benchmarks_with_pc`).
 3. **🤖 AI Models (`ai`, group `ai_models`):** 48 strict current-gen frontier & open-weights models live-verified across OpenRouter API, Models.dev, and Artificial Analysis v5 leaderboard (with async refresh, Pareto direct labels, dense multi-row views, and effort simulations).
-4. **🎬 Media & Adaptations (`media`, group `media_knowledge`):** 124 interconnected entries across `comic`, `light_novel`, `anime`, `donghua`, `movie`, and `tv_series` subdomains linked via `franchise_id` and `relations`, with `comix.to` sitemap lookup and link health audits.
-5. **📚 Book Collection (`book`, group `media_knowledge`, alias-ready for `learning`/`reading`):** 13 books tracking ownership (`owned`, `wishlist`, `borrowed`, `library`), reading status, format, ratings, and notes.
+4. **🎬 Media & Adaptations (`media`, group `media_knowledge`):** 147 franchises holding 381 interconnected entries across `comic`, `light_novel`, `anime`, `donghua`, `movie`, and `tv_series` subdomains linked via `franchise_id` and `relations`, with `comix.to` sitemap lookup and link health audits.
+5. **📚 Book Collection (`book`, group `media_knowledge`, alias-ready for `learning`/`reading`):** 3,618 tracked books (13 curated plus 3,605 sanitized Alexandria volumes) with ownership (`owned`, `wishlist`, `borrowed`, `library`), reading status, format, ratings, and notes.
 6. **📱 Phone & Mobile (`phone`, group `mobile`):** Device specs (SoC, GPU, RAM, display refresh rate, battery/charging, BDT/USD price) paired with verified `supported_games` and `supported_apps` matrices.
-7. **🐙 GitHub Repositories (`github`, group `devops`):** 37+ public repositories (plus local-only gitignored live cache for private repos) with 3-tier activity triage, CI build health, commit gaps, upstream fork drift tracking, and Markdown export.
+7. **🐙 GitHub Repositories (`github`, group `devops`):** 36 public repositories (plus local-only gitignored live cache for private repos) with 3-tier activity triage, CI build health, commit gaps, upstream fork drift tracking, and Markdown export.
 
 ---
 
@@ -98,10 +98,12 @@ Database Manager/
 │   ├── update_models.ps1      # Upstream AI models sync pipeline
 │   └── hardware_planner_obsidian/ # Archived Obsidian plugin source
 ├── tests/                     # Unit & integration tests (unittest)
+├── tools/                     # media-lookup Go CLI and doc_parity_check.py validator
 ├── docs/                      # Core living documentation suite
 │   ├── PRODUCT.md             # Product intent, active feature map & wishlist
-│   ├── ARCHITECTURE.md        # Obsidian-compatible Mermaid architecture flows
-│   └── DECISIONS_AND_TRAPS.md # Architectural pivots and critical engineering traps
+│   ├── ARCHITECTURE.md        # Obsidian/GitHub-compatible Mermaid architecture flows
+│   ├── DECISIONS_AND_TRAPS.md # Architectural pivots and critical engineering traps
+│   └── modules/               # Deep dives: subsystem diagrams, trap mechanics, decision history
 ├── local-ci.ps1               # Local verification runner emitting patch-ready reports
 ├── AGENTS.md                  # Project-specific AI agent operating guidelines
 ├── LICENSE                    # PolyForm Noncommercial 1.0.0
@@ -116,7 +118,7 @@ Run the local verification runner:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\local-ci.ps1
 ```
-All checks (Python syntax, CLI smoke tests, SQLite integrity, and JSON schema validation) are mirrored in GitHub Actions (`.github/workflows/ci.yml`).
+All checks (Python syntax, CLI smoke tests, SQLite integrity, JSON schema validation, and the Stage 9 doc/anchor parity gate via `python tools/doc_parity_check.py`) are mirrored in GitHub Actions (`.github/workflows/ci.yml`).
 
 ---
 

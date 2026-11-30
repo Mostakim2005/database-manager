@@ -589,6 +589,7 @@ def _reconcile_live_sources(
                     "sources": src_list or ["OpenRouter API", "Models.dev", "Artificial Analysis"],
                 },
                 "effort_simulation": _build_effort_simulation(reasoning, aa_intel),
+                **({"aa_effort_benchmarks": existing_by_id[mid]["aa_effort_benchmarks"]} if mid in existing_by_id and "aa_effort_benchmarks" in existing_by_id[mid] else {}),
             }
         )
 

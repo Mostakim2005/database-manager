@@ -264,38 +264,99 @@
         "overthinking_risk": "Low (Frontier Reasoning Engine)",
         "multipliers": {
           "low": {
-            "intel_delta": -1.8,
-            "code_delta": -6,
-            "coding_elo_delta": -6,
-            "stem_delta": -1.2,
-            "token_multiplier": 0.65,
-            "token_cost_multiplier": 0.65
+            "intel_delta": -17.3,
+            "code_delta": -12,
+            "coding_elo_delta": -12,
+            "stem_delta": -9.0,
+            "token_multiplier": 0.39,
+            "token_cost_multiplier": 0.39
           },
           "medium": {
-            "intel_delta": 0.0,
-            "code_delta": 0,
-            "coding_elo_delta": 0,
-            "stem_delta": 0.0,
+            "intel_delta": -6.5,
+            "code_delta": -5,
+            "coding_elo_delta": -5,
+            "stem_delta": -3.5,
             "token_multiplier": 1.0,
             "token_cost_multiplier": 1.0
           },
           "high": {
-            "intel_delta": 1.6,
-            "code_delta": 9,
-            "coding_elo_delta": 9,
-            "stem_delta": 1.4,
-            "token_multiplier": 1.8,
-            "token_cost_multiplier": 1.8
+            "intel_delta": -1.8,
+            "code_delta": -1,
+            "coding_elo_delta": -1,
+            "stem_delta": -1.0,
+            "token_multiplier": 1.97,
+            "token_cost_multiplier": 1.97
           },
           "ultra": {
-            "intel_delta": 2.8,
-            "code_delta": 15,
-            "coding_elo_delta": 15,
-            "stem_delta": 2.2,
-            "token_multiplier": 3.0,
-            "token_cost_multiplier": 3.0
+            "intel_delta": 0.0,
+            "code_delta": 2,
+            "coding_elo_delta": 2,
+            "stem_delta": 0.5,
+            "token_multiplier": 3.39,
+            "token_cost_multiplier": 3.39
           }
         }
+      },
+      "aa_effort_benchmarks": {
+        "source": "Artificial Analysis Intelligence Index v5 (2026-11)",
+        "baseline_ref": "google/gemini-4-hydrogen:medium",
+        "baseline_aa_index": 41.0,
+        "baseline_eval_cost_usd": 0.8,
+        "api_pricing_usd_per_1m": {
+          "input": 3.0,
+          "output": 15.0,
+          "cache_read": 0.15
+        },
+        "variants": [
+          {
+            "effort": "low",
+            "effort_key": "low",
+            "aa_index": 44.1,
+            "eval_cost_usd": 0.75,
+            "est_token_volume_vs_base": 0.47,
+            "pareto_optimal": true,
+            "is_default": false,
+            "in_10_variant_comparison": true,
+            "coding_tier": "#1 Best Daily Default (12th-Grade / CS101)",
+            "coding_note": "Strictly beats Hydrogen Medium (+7.6% smarter, 6.2% cheaper) by using ~half the thinking tokens."
+          },
+          {
+            "effort": "medium",
+            "effort_key": "medium",
+            "aa_index": 54.9,
+            "eval_cost_usd": 1.9,
+            "est_token_volume_vs_base": 1.19,
+            "pareto_optimal": true,
+            "is_default": false,
+            "in_10_variant_comparison": true,
+            "coding_tier": "#1 Sweet-Spot Upgrade (Multi-File / SWE)",
+            "coding_note": "+33.9% intel at 2.38x cost. Strictly dominates Hydrogen XHigh and Carbon Low on both score and cost."
+          },
+          {
+            "effort": "high",
+            "effort_key": "high",
+            "aa_index": 59.6,
+            "eval_cost_usd": 3.74,
+            "est_token_volume_vs_base": 2.34,
+            "pareto_optimal": true,
+            "is_default": true,
+            "in_10_variant_comparison": true,
+            "coding_tier": "Hard Multi-File Bugs",
+            "coding_note": "+45.4% intel at 4.68x cost. Beats Carbon Medium in both score (59.6 vs 58.3) and cost ($3.74 vs $6.59)."
+          },
+          {
+            "effort": "xhigh",
+            "effort_key": "ultra",
+            "aa_index": 61.4,
+            "eval_cost_usd": 6.44,
+            "est_token_volume_vs_base": 4.03,
+            "pareto_optimal": true,
+            "is_default": false,
+            "in_10_variant_comparison": true,
+            "coding_tier": "Max Frontier Peak (Overkill for Intro SWE)",
+            "coding_note": "Highest AA score (+49.8% intel) at 8.05x cost. Beats Carbon High in both score and cost."
+          }
+        ]
       }
     },
     {
@@ -357,38 +418,90 @@
         "overthinking_risk": "Low (Frontier Reasoning Engine)",
         "multipliers": {
           "low": {
-            "intel_delta": -1.8,
-            "code_delta": -6,
-            "coding_elo_delta": -6,
-            "stem_delta": -1.2,
-            "token_multiplier": 0.65,
-            "token_cost_multiplier": 0.65
+            "intel_delta": -5.8,
+            "code_delta": -5,
+            "coding_elo_delta": -5,
+            "stem_delta": -3.0,
+            "token_multiplier": 1.09,
+            "token_cost_multiplier": 1.09
           },
           "medium": {
-            "intel_delta": 0.0,
-            "code_delta": 0,
-            "coding_elo_delta": 0,
-            "stem_delta": 0.0,
+            "intel_delta": -1.7,
+            "code_delta": -1,
+            "coding_elo_delta": -1,
+            "stem_delta": -0.8,
             "token_multiplier": 1.0,
             "token_cost_multiplier": 1.0
           },
           "high": {
-            "intel_delta": 1.6,
-            "code_delta": 9,
-            "coding_elo_delta": 9,
-            "stem_delta": 1.4,
-            "token_multiplier": 1.8,
-            "token_cost_multiplier": 1.8
+            "intel_delta": 0.0,
+            "code_delta": 2,
+            "coding_elo_delta": 2,
+            "stem_delta": 0.5,
+            "token_multiplier": 1.18,
+            "token_cost_multiplier": 1.18
           },
           "ultra": {
-            "intel_delta": 2.8,
-            "code_delta": 15,
-            "coding_elo_delta": 15,
-            "stem_delta": 2.2,
-            "token_multiplier": 3.0,
-            "token_cost_multiplier": 3.0
+            "intel_delta": 0.0,
+            "code_delta": 2,
+            "coding_elo_delta": 2,
+            "stem_delta": 0.5,
+            "token_multiplier": 1.18,
+            "token_cost_multiplier": 1.18
           }
         }
+      },
+      "aa_effort_benchmarks": {
+        "source": "Artificial Analysis Intelligence Index v5 (2026-11)",
+        "baseline_ref": "google/gemini-4-hydrogen:medium",
+        "baseline_aa_index": 41.0,
+        "baseline_eval_cost_usd": 0.8,
+        "api_pricing_usd_per_1m": {
+          "input": 4.0,
+          "output": 20.0,
+          "intro_input": 2.0,
+          "intro_output": 10.0,
+          "intro_until": "2026-11-30"
+        },
+        "variants": [
+          {
+            "effort": "low",
+            "effort_key": "low",
+            "aa_index": 54.2,
+            "eval_cost_usd": 7.19,
+            "eval_cost_alt_usd": 5.22,
+            "est_token_volume_vs_base": 3.37,
+            "pareto_optimal": false,
+            "is_default": false,
+            "in_10_variant_comparison": true,
+            "coding_tier": "Avoid (Worst Value)",
+            "coding_note": "8.99x cost ($7.19, or $5.22 in alt run) for AA 54.2 — Neon Medium scores higher (54.9) for ~$1.90."
+          },
+          {
+            "effort": "medium",
+            "effort_key": "medium",
+            "aa_index": 58.3,
+            "eval_cost_usd": 6.59,
+            "est_token_volume_vs_base": 3.09,
+            "pareto_optimal": false,
+            "is_default": true,
+            "in_10_variant_comparison": true,
+            "coding_tier": "Dominated by Neon High",
+            "coding_note": "Cheaper than Carbon Low ($6.59 vs $7.19) due to cleaner loops, but Neon High scores higher for 43% less."
+          },
+          {
+            "effort": "high",
+            "effort_key": "high",
+            "aa_index": 60.0,
+            "eval_cost_usd": 7.76,
+            "est_token_volume_vs_base": 3.64,
+            "pareto_optimal": false,
+            "is_default": false,
+            "in_10_variant_comparison": true,
+            "coding_tier": "Enterprise Security / Long-Horizon Specialist",
+            "coding_note": "9.70x cost. Not efficient for general/intro coding; reserve for Terminal-Bench / SEC-bench Pro persistence."
+          }
+        ]
       }
     },
     {
@@ -729,38 +842,100 @@
         "overthinking_risk": "Low (Frontier Reasoning Engine)",
         "multipliers": {
           "low": {
-            "intel_delta": -1.8,
-            "code_delta": -6,
-            "coding_elo_delta": -6,
-            "stem_delta": -1.2,
-            "token_multiplier": 0.65,
-            "token_cost_multiplier": 0.65
+            "intel_delta": -27.0,
+            "code_delta": -18,
+            "coding_elo_delta": -18,
+            "stem_delta": -14.0,
+            "token_multiplier": 0.36,
+            "token_cost_multiplier": 0.36
           },
           "medium": {
-            "intel_delta": 0.0,
-            "code_delta": 0,
-            "coding_elo_delta": 0,
-            "stem_delta": 0.0,
+            "intel_delta": -13.0,
+            "code_delta": -9,
+            "coding_elo_delta": -9,
+            "stem_delta": -6.5,
             "token_multiplier": 1.0,
             "token_cost_multiplier": 1.0
           },
           "high": {
-            "intel_delta": 1.6,
-            "code_delta": 9,
-            "coding_elo_delta": 9,
-            "stem_delta": 1.4,
-            "token_multiplier": 1.8,
-            "token_cost_multiplier": 1.8
+            "intel_delta": -3.0,
+            "code_delta": -2,
+            "coding_elo_delta": -2,
+            "stem_delta": -1.5,
+            "token_multiplier": 2.34,
+            "token_cost_multiplier": 2.34
           },
           "ultra": {
-            "intel_delta": 2.8,
-            "code_delta": 15,
-            "coding_elo_delta": 15,
-            "stem_delta": 2.2,
-            "token_multiplier": 3.0,
-            "token_cost_multiplier": 3.0
+            "intel_delta": 0.1,
+            "code_delta": 2,
+            "coding_elo_delta": 2,
+            "stem_delta": 0.5,
+            "token_multiplier": 3.95,
+            "token_cost_multiplier": 3.95
           }
         }
+      },
+      "aa_effort_benchmarks": {
+        "source": "Artificial Analysis Intelligence Index v5 / v5.0.1 (2026-11)",
+        "baseline_ref": "google/gemini-4-hydrogen:medium",
+        "baseline_aa_index": 41.0,
+        "baseline_eval_cost_usd": 0.8,
+        "api_pricing_usd_per_1m": {
+          "input": 1.5,
+          "output": 7.5,
+          "cache_read": 0.075
+        },
+        "variants": [
+          {
+            "effort": "low",
+            "effort_key": "low",
+            "aa_index": 27.0,
+            "eval_cost_usd": 0.29,
+            "est_token_volume_vs_base": 0.36,
+            "pareto_optimal": true,
+            "is_default": false,
+            "in_10_variant_comparison": false,
+            "coding_tier": "Trivia / Boilerplate",
+            "coding_note": "Fastest and cheapest ($0.29), but AA 27 is too weak for non-trivial debugging."
+          },
+          {
+            "effort": "medium",
+            "effort_key": "medium",
+            "aa_index": 41.0,
+            "eval_cost_usd": 0.8,
+            "est_token_volume_vs_base": 1.0,
+            "pareto_optimal": false,
+            "is_default": false,
+            "in_10_variant_comparison": true,
+            "is_baseline": true,
+            "coding_tier": "Baseline (1.00x)",
+            "coding_note": "Reference baseline (AA 41.0, $0.80). Slightly dominated by Neon Low (+7.6% smarter, 6% cheaper)."
+          },
+          {
+            "effort": "high",
+            "effort_key": "high",
+            "aa_index": 51.0,
+            "eval_cost_usd": 1.87,
+            "est_token_volume_vs_base": 2.34,
+            "pareto_optimal": true,
+            "is_default": true,
+            "in_10_variant_comparison": true,
+            "coding_tier": "Fast Streaming Option",
+            "coding_note": "+24.4% intel for 2.34x cost. Good latency, though Neon Medium gives +3.9 AA pts for +$0.03."
+          },
+          {
+            "effort": "xhigh",
+            "effort_key": "ultra",
+            "aa_index": 54.1,
+            "eval_cost_usd": 3.16,
+            "est_token_volume_vs_base": 3.95,
+            "pareto_optimal": false,
+            "is_default": false,
+            "in_10_variant_comparison": true,
+            "coding_tier": "Avoid (Dominated)",
+            "coding_note": "Dominated by Neon Medium (54.9 at $1.90) — costs 66% more for slightly lower intelligence."
+          }
+        ]
       }
     },
     {
