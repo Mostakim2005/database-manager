@@ -194,3 +194,8 @@
 > **1-Line Summary:** Archived Obsidian plugin scope — Zen 3 plus high-draw GPU transient spikes can overshoot a 550W single-rail budget even when the static sum fits.
 * **Strict Rule:** **NEVER** bypass the 550W single-rail transient ceiling in the archived planner; the guardrail is the whole point of the plugin.
 * **Protected Code Anchors:** `src/hardware_planner_obsidian/src/psu.ts`
+
+### [TRAP: Sidecar-Preload-CSS-Variable-Collision-And-Canvas-LightDark] | Aliases: sidecar contrast inversion, preload css vars, light-dark chartjs
+> **1-Line Summary:** Antigravity `sidecar_sdk/preload.js` injects host `--muted`/`--border`/`--accent` inline onto `<html>`, and Chart.js `<canvas>` cannot parse raw CSS `light-dark(...)` strings from `getComputedStyle`.
+* **Strict Rule:** **NEVER** use un-namespaced `:root` token names in sidecar shells (prefix with `--lx-*`), and **NEVER** pass raw `light-dark(...)` custom properties directly to Chart.js canvas options; resolve via `chartTheme()`.
+* **Protected Code Anchors:** `web/ai/viewers/model_explorer_shell.html :: applyTheme`, `web/ai/viewers/model_explorer_shell.html :: chartTheme`

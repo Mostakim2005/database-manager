@@ -3,35 +3,55 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    // FOUC guard only: apply a stored theme override before first paint.
+    try { const t = localStorage.getItem('lx.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (_) {}
+  </script>
   <title>LLM Effort &amp; Efficiency Explorer — Database Manager</title>
   <style>
+    /*
+     * TRAP: every design token is namespaced `--lx-*`. The Antigravity sidecar preload injects host
+     * theme variables (`--muted`, `--border`, `--accent`, `--background`, ...) inline on <html>, which
+     * silently overrides any same-named token here and inverts label contrast. Never use bare names.
+     */
     :root {
-      --bg: #0b0f17;
-      --surface: #121826;
-      --surface-2: #182133;
-      --border: #27344a;
-      --text: #e8eef8;
-      --muted: #93a4bf;
-      --accent: #38bdf8;
-      --emerald: #34d399;
-      --amber: #fbbf24;
-      --rose: #fb7185;
-      --violet: #a78bfa;
+      color-scheme: light dark;
+      --lx-bg: light-dark(#f4f6fa, #0b0f17);
+      --lx-surface: light-dark(#ffffff, #121826);
+      --lx-surface-2: light-dark(#eef2f7, #182133);
+      --lx-border: light-dark(#d3dbe7, #27344a);
+      --lx-text: light-dark(#0f172a, #e8eef8);
+      --lx-muted: light-dark(#475569, #93a4bf);
+      --lx-accent: light-dark(#0369a1, #38bdf8);
+      --lx-accent-text: light-dark(#075985, #7dd3fc);
+      --lx-accent-soft: light-dark(rgba(3, 105, 161, 0.10), rgba(56, 189, 248, 0.16));
+      --lx-emerald: light-dark(#047857, #34d399);
+      --lx-amber: light-dark(#b45309, #fbbf24);
+      --lx-rose: light-dark(#be123c, #fb7185);
+      --lx-violet: light-dark(#6d28d9, #a78bfa);
+      --lx-grid: light-dark(rgba(15, 23, 42, 0.10), rgba(148, 163, 184, 0.12));
+      --lx-hero: light-dark(linear-gradient(90deg, #0369a1, #047857 55%, #6d28d9), linear-gradient(90deg, #7dd3fc, #34d399 55%, #a78bfa));
+      --lx-backdrop: light-dark(rgba(15, 23, 42, 0.35), rgba(4, 7, 14, 0.72));
     }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    :root[data-theme="light"] { color-scheme: light; }
+
     * { box-sizing: border-box; }
+    /* !important beats the inline body styles the sidecar preload applies. */
+    html, body { background: var(--lx-bg) !important; color: var(--lx-text) !important; }
     body {
-      margin: 0;
-      padding: 8px 10px 20px;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0 !important;
+      padding: 8px 10px 20px !important;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 12px;
       line-height: 1.35;
     }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    :focus-visible { outline: 2px solid var(--lx-accent); outline-offset: 1px; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
     .shell {
       width: 100%;
@@ -41,28 +61,24 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      overflow-x: clip;
     }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--lx-surface);
+      border: 1px solid var(--lx-border);
       border-radius: 9px;
       padding: 8px 10px;
       min-width: 0;
     }
-    .header-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
+    .header-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
     .title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
     .hero-gradient {
-      font-size: 15.5px;
+      font-size: 15px;
       font-weight: 800;
       letter-spacing: -0.2px;
-      background: linear-gradient(90deg, #7dd3fc, #34d399 55%, #a78bfa);
+      background: var(--lx-hero);
       -webkit-background-clip: text;
+      background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     .pill-badge {
@@ -72,151 +88,141 @@
       border-radius: 999px;
       font-size: 10px;
       font-weight: 700;
-      background: rgba(52, 211, 153, 0.14);
-      color: var(--emerald);
-      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: var(--lx-emerald);
+      border: 1px solid currentColor;
       white-space: nowrap;
     }
+    .pill-badge.is-error { color: var(--lx-rose); }
     .btn-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 4px 8px;
+      min-height: 24px;
+      padding: 3px 8px;
       border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
+      border: 1px solid var(--lx-border);
+      background: var(--lx-surface-2);
+      color: var(--lx-text);
       text-decoration: none;
+      font: inherit;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
     }
-    .btn:hover { border-color: var(--accent); color: #fff; }
-    .btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #7dd3fc; }
-    .btn-amber { border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
-    .btn:disabled { opacity: 0.55; cursor: wait; }
+    .btn:hover { border-color: var(--lx-accent); }
+    .btn.active, .btn[aria-pressed="true"] { background: var(--lx-accent-soft); border-color: var(--lx-accent); color: var(--lx-accent-text); }
+    .btn-amber { border-color: var(--lx-amber); color: var(--lx-amber); }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .btn-xs { min-height: 20px; padding: 1px 6px; font-size: 10px; }
+    .icon-btn { min-height: 20px; padding: 0 5px; font-size: 11px; line-height: 1; color: var(--lx-muted); background: transparent; }
+    .icon-btn:hover { color: var(--lx-rose); border-color: var(--lx-rose); }
 
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+    .notice {
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
+      align-items: center;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--lx-border);
+      background: var(--lx-surface-2);
+      font-size: 11px;
     }
+    .notice.is-error { border-color: var(--lx-rose); }
+    .notice:empty { display: none; }
+
+    /* KPI strip: compact; names wrap to two lines instead of clipping. */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
     .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--lx-surface);
+      border: 1px solid var(--lx-border);
       border-radius: 8px;
-      padding: 6px 8px;
+      padding: 4px 7px;
       min-width: 0;
     }
     .kpi-lbl {
       font-size: 9.5px;
       text-transform: uppercase;
-      letter-spacing: 0.35px;
-      color: var(--muted);
+      letter-spacing: 0.3px;
+      color: var(--lx-muted);
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .kpi-val {
-      font-size: 13px;
-      font-weight: 800;
-      margin: 2px 0 1px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      margin: 1px 0;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
     }
-    .kpi-sub {
-      font-size: 10px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .kpi-sub { font-size: 10px; color: var(--lx-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
-    .quick-bar {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-      gap: 6px;
-      align-items: end;
-    }
+    .quick-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 6px; align-items: end; }
     .field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .field label {
+    .field label, .lbl {
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.3px;
-      color: var(--muted);
+      color: var(--lx-muted);
     }
     .input, .select {
       width: 100%;
       min-width: 0;
       padding: 4px 7px;
       border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
+      border: 1px solid var(--lx-border);
+      background: var(--lx-surface-2);
+      color: var(--lx-text);
+      font: inherit;
       font-size: 11.5px;
     }
-    .chip-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-top: 6px;
-      align-items: center;
-    }
-    .chip-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-right: 2px; }
+    .chip-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; }
+    .chip-label { font-size: 10px; font-weight: 700; color: var(--lx-muted); text-transform: uppercase; margin-right: 2px; }
     .chip {
-      padding: 2px 7px;
+      min-height: 22px;
+      padding: 2px 8px;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--muted);
+      border: 1px solid var(--lx-border);
+      background: var(--lx-surface-2);
+      color: var(--lx-text);
+      font: inherit;
       font-size: 10.5px;
       font-weight: 600;
       cursor: pointer;
     }
-    .chip.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: #7dd3fc; }
+    .chip[aria-pressed="true"] { background: var(--lx-accent-soft); border-color: var(--lx-accent); color: var(--lx-accent-text); }
 
-    details.adv-filters { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 6px; }
+    details.adv-filters { margin-top: 6px; border-top: 1px solid var(--lx-border); padding-top: 6px; }
     details.adv-filters summary {
       cursor: pointer;
       font-size: 11px;
       font-weight: 600;
-      color: var(--muted);
-      list-style: none;
+      color: var(--lx-text);
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 6px;
     }
-    details.adv-filters summary::-webkit-details-marker { display: none; }
-    .adv-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
-      gap: 6px;
-      margin-top: 6px;
-      align-items: end;
-    }
-    .weights-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-      margin-top: 6px;
-      font-size: 11px;
-      color: var(--muted);
-    }
+    details.adv-filters summary .muted { font-weight: 500; }
+    .adv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; margin-top: 6px; align-items: end; }
+    .weights-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 11px; color: var(--lx-muted); }
     .weights-row input[type="number"] {
-      width: 52px;
+      width: 54px;
       padding: 2px 5px;
       border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
+      border: 1px solid var(--lx-border);
+      background: var(--lx-surface-2);
+      color: var(--lx-text);
+      font: inherit;
       font-size: 11px;
     }
 
@@ -228,82 +234,94 @@
       gap: 6px;
       margin-bottom: 6px;
       padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--lx-border);
     }
     .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-    .tabs .btn { padding: 3px 7px; font-size: 11px; }
     .chart-opts { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 11px; }
     .chart-opts .select { width: auto; padding: 3px 6px; font-size: 11px; }
-    .chart-box { position: relative; width: 100%; height: 330px; }
+    .chart-box { position: relative; width: 100%; max-width: 100%; min-width: 0; height: 330px; }
 
     .detail-bar {
       margin-bottom: 6px;
       padding: 5px 8px;
       border-radius: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      background: var(--lx-surface-2);
+      border: 1px solid var(--lx-border);
       font-size: 11px;
-      color: var(--muted);
+      color: var(--lx-muted);
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 4px 10px;
       align-items: center;
       font-variant-numeric: tabular-nums;
     }
-    .detail-bar strong { color: var(--text); }
+    .detail-bar strong { color: var(--lx-text); }
 
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-width: 100%; min-width: 0; }
     table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
-    th, td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    th {
-      color: var(--muted);
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.25px;
+    th, td { padding: 4px 6px; border-bottom: 1px solid var(--lx-border); text-align: left; white-space: nowrap; }
+    th { color: var(--lx-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.25px; }
+    th:has(> .sort-btn) { padding: 0; }
+    .sort-btn {
+      all: unset;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      width: 100%;
+      min-height: 24px;
+      padding: 4px 6px;
       cursor: pointer;
-      user-select: none;
     }
-    th:hover { color: var(--accent); }
+    .sort-btn:hover { color: var(--lx-accent-text); }
+    .sort-btn:focus-visible { outline: 2px solid var(--lx-accent); outline-offset: -2px; }
+    .sort-btn::after { content: ""; font-size: 9px; }
+    th[aria-sort="ascending"] .sort-btn { color: var(--lx-accent-text); }
+    th[aria-sort="descending"] .sort-btn { color: var(--lx-accent-text); }
+    th[aria-sort="ascending"] .sort-btn::after { content: "▲"; }
+    th[aria-sort="descending"] .sort-btn::after { content: "▼"; }
     tr.data-row { cursor: pointer; }
-    tr.data-row:hover { background: rgba(56, 189, 248, 0.06); }
-    tr.is-base { background: rgba(56, 189, 248, 0.12); }
-    tr.is-selected { outline: 1px solid rgba(56, 189, 248, 0.45); }
-    .tag { display: inline-block; padding: 1px 5px; border-radius: 999px; font-size: 9.5px; font-weight: 700; }
-    .tag-pareto { background: rgba(52, 211, 153, 0.16); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
-    .tag-effort { background: rgba(167, 139, 250, 0.16); color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.35); }
-    .pos { color: var(--emerald); }
-    .neg { color: var(--rose); }
-    .muted { color: var(--muted); }
+    tr.data-row:hover { background: var(--lx-accent-soft); }
+    tr.is-base { background: var(--lx-accent-soft); }
+    tr.is-selected { outline: 1px solid var(--lx-accent); outline-offset: -1px; }
+    .name-btn { all: unset; cursor: pointer; font-weight: 700; color: var(--lx-text); }
+    .name-btn:focus-visible { outline: 2px solid var(--lx-accent); outline-offset: 1px; border-radius: 3px; }
+    .fam-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    .tag { display: inline-block; padding: 1px 5px; border-radius: 999px; font-size: 9.5px; font-weight: 700; border: 1px solid currentColor; }
+    .tag-pareto { color: var(--lx-emerald); }
+    .tag-effort { color: var(--lx-violet); }
+    .pos { color: var(--lx-emerald); }
+    .neg { color: var(--lx-rose); }
+    .muted { color: var(--lx-muted); }
     .sub-num { font-size: 10px; margin-left: 3px; }
     .hidden { display: none !important; }
-
-    /* Compact table hides verbose secondary columns (shown in detail-bar on hover/click) */
-    .shell.compact-cols .col-extra { display: none; }
-    .shell.compact-cols td, .shell.compact-cols th { padding: 3px 4px; font-size: 11px; }
-    .shell.compact-cols .model-name { max-width: 102px; display: inline-block; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+    .model-name { display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 
     @container (max-width: 680px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .quick-bar { grid-template-columns: minmax(0, 1fr); }
-      .chart-box { height: 235px; }
-      .hero-gradient { font-size: 14.5px; }
-    }
-    @container (min-width: 760px) {
-      .hero-gradient { font-size: 18px; }
+      .chart-box { height: 240px; }
+      .model-name { max-width: 110px; }
     }
 
-    dialog {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
+    dialog, .pop {
+      background: var(--lx-surface);
+      color: var(--lx-text);
+      border: 1px solid var(--lx-border);
       border-radius: 10px;
-      max-width: 520px;
-      width: 94vw;
-      padding: 14px 16px;
     }
-    dialog::backdrop { background: rgba(4, 7, 14, 0.72); }
+    dialog { max-width: 520px; width: 94vw; padding: 14px 16px; }
+    dialog::backdrop, .pop::backdrop { background: var(--lx-backdrop); }
     .modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .pop { width: min(380px, 92vw); max-height: min(78vh, 620px); padding: 10px 12px; overflow: auto; }
+    .pop h3 { margin: 0 0 6px; font-size: 13px; }
+    .pop-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .check-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 2px; }
+    .check-list label { display: flex; align-items: center; gap: 6px; min-height: 24px; padding: 1px 4px; border-radius: 5px; cursor: pointer; }
+    .check-list label:hover { background: var(--lx-surface-2); }
+    .check-list input { accent-color: var(--lx-accent); margin: 0; }
+    .check-list .meta { margin-left: auto; color: var(--lx-muted); font-size: 10px; }
+    .pop-section { border-top: 1px solid var(--lx-border); margin-top: 8px; padding-top: 8px; }
   </style>
   <script src="../vendor/chart.umd.min.js"></script>
   <!-- __LLM_INJECT_DATA__ -->
@@ -313,42 +331,46 @@
     <header class="card">
       <div class="header-row">
         <div class="title-group">
-          <span class="hero-gradient">LLM Explorer</span>
-          <span class="pill-badge" id="sourceBadge">Loading...</span>
+          <h1 class="hero-gradient" style="margin:0">LLM Explorer</h1>
+          <span class="pill-badge" id="sourceBadge">Loading…</span>
         </div>
         <div class="btn-row">
           <button type="button" class="btn" id="btnRefreshLive" title="Pull latest live AA / OpenRouter / Models.dev">↻ Sync</button>
           <a class="btn" href="../index.html" id="backLink">Matrix</a>
           <button type="button" class="btn btn-amber" id="btnOpenAddModal">+ Add</button>
           <button type="button" class="btn" id="btnExportJson">&darr; JSON</button>
+          <button type="button" class="btn" id="btnTheme" aria-label="Switch theme"><span aria-hidden="true" id="themeIcon">◐</span><span id="themeText">Theme</span></button>
         </div>
       </div>
     </header>
 
-    <section class="kpi-grid" aria-label="Comparison Highlights">
+    <div class="notice" id="notice"></div>
+    <p class="sr-only" role="status" id="liveStatus"></p>
+
+    <section class="kpi-grid" aria-label="Comparison highlights">
       <div class="kpi">
         <div class="kpi-lbl">Base (1.00&times;)</div>
-        <div class="kpi-val" style="color: var(--accent)" id="kpiBaseName">—</div>
+        <div class="kpi-val" style="color: var(--lx-accent-text)" id="kpiBaseName">—</div>
         <div class="kpi-sub" id="kpiBaseMeta">—</div>
       </div>
       <div class="kpi">
         <div class="kpi-lbl">Top Pareto Val/$</div>
-        <div class="kpi-val" style="color: var(--emerald)" id="kpiTopValue">—</div>
+        <div class="kpi-val" style="color: var(--lx-emerald)" id="kpiTopValue">—</div>
         <div class="kpi-sub" id="kpiTopValueSub">—</div>
       </div>
       <div class="kpi">
         <div class="kpi-lbl">Highest AA</div>
-        <div class="kpi-val" style="color: var(--violet)" id="kpiTopIntel">—</div>
+        <div class="kpi-val" style="color: var(--lx-violet)" id="kpiTopIntel">—</div>
         <div class="kpi-sub" id="kpiTopIntelSub">—</div>
       </div>
       <div class="kpi">
         <div class="kpi-lbl">Lowest $/Task</div>
-        <div class="kpi-val" style="color: var(--amber)" id="kpiLowestCost">—</div>
+        <div class="kpi-val" style="color: var(--lx-amber)" id="kpiLowestCost">—</div>
         <div class="kpi-sub" id="kpiLowestCostSub">—</div>
       </div>
     </section>
 
-    <section class="card" aria-label="Filters and Baseline">
+    <section class="card" aria-label="Filters and baseline">
       <div class="quick-bar">
         <div class="field">
           <label for="searchInput">Filter Models / IDs</label>
@@ -360,8 +382,8 @@
         </div>
       </div>
 
-      <div class="chip-bar" id="effortChips">
-        <span class="chip-label">Effort:</span>
+      <div class="chip-bar" id="effortChips" role="group" aria-label="Effort filter">
+        <span class="chip-label" aria-hidden="true">Effort:</span>
       </div>
 
       <details class="adv-filters" id="advFilters">
@@ -389,21 +411,21 @@
           <label for="wOut">Out</label><input id="wOut" type="number" step="0.05" min="0" value="0.20" />
           <label for="wCr">CR</label><input id="wCr" type="number" step="0.01" min="0" value="0.08" />
           <label for="wCw">CW</label><input id="wCw" type="number" step="0.01" min="0" value="0.02" />
-          <button type="button" class="btn" id="btnParetoOnly">Pareto Only</button>
-          <button type="button" class="btn" id="btnConcreteOnly">Concrete AA</button>
+          <button type="button" class="btn" id="btnParetoOnly" aria-pressed="false">Pareto Only</button>
+          <button type="button" class="btn" id="btnConcreteOnly" aria-pressed="false">Concrete AA</button>
         </div>
       </details>
     </section>
 
-    <section class="card" aria-label="Interactive Charts">
+    <section class="card" aria-label="Interactive charts">
       <div class="chart-head">
-        <div class="tabs" role="tablist" id="chartTabs">
-          <button type="button" class="btn active" role="tab" aria-selected="true" data-tab="pareto">Pareto</button>
-          <button type="button" class="btn" role="tab" aria-selected="false" data-tab="bar">Bars</button>
-          <button type="button" class="btn" role="tab" aria-selected="false" data-tab="effort">Effort</button>
-          <button type="button" class="btn" role="tab" aria-selected="false" data-tab="delta">% &Delta;</button>
-          <button type="button" class="btn" role="tab" aria-selected="false" data-tab="ratios">Ratios</button>
-          <button type="button" class="btn" role="tab" aria-selected="false" data-tab="tokens">Tokens</button>
+        <div class="tabs" role="group" aria-label="Chart type" id="chartTabs">
+          <button type="button" class="btn" aria-pressed="true" data-tab="pareto">Pareto</button>
+          <button type="button" class="btn" aria-pressed="false" data-tab="bar">Bars</button>
+          <button type="button" class="btn" aria-pressed="false" data-tab="effort">Effort</button>
+          <button type="button" class="btn" aria-pressed="false" data-tab="delta">% &Delta;</button>
+          <button type="button" class="btn" aria-pressed="false" data-tab="ratios">Ratios</button>
+          <button type="button" class="btn" aria-pressed="false" data-tab="tokens">Tokens</button>
         </div>
         <div class="chart-opts">
           <select class="select hidden" id="barMetricSelect" aria-label="Bar metric">
@@ -428,49 +450,72 @@
             <option value="value_per_dollar">Y: Value/$</option>
             <option value="intel_per_dollar">Y: AA/$</option>
           </select>
-          <button type="button" class="btn active" id="btnLogScale">Log X</button>
+          <select class="select" id="colorBySelect" aria-label="Color by">
+            <option value="family">Color: Family</option>
+            <option value="provider">Color: Provider</option>
+          </select>
+          <button type="button" class="btn" id="btnLogScale" aria-pressed="true">Log X</button>
         </div>
       </div>
       <div class="chart-box">
-        <canvas id="explorerCanvas"></canvas>
+        <canvas id="explorerCanvas" role="img" aria-label="Model comparison chart"></canvas>
       </div>
     </section>
 
-    <section class="card" aria-label="Sortable Comparison Table">
+    <section class="card" aria-labelledby="variantsTitle">
       <div class="chart-head">
         <div>
-          <strong>Variants</strong>
+          <strong id="variantsTitle">Variants</strong>
           <span class="muted" id="tableCountHint">—</span>
         </div>
-        <button type="button" class="btn" id="btnToggleCols">All Cols</button>
+        <div class="btn-row">
+          <button type="button" class="btn" popovertarget="modelsPop" id="btnModelsPop">Models</button>
+          <button type="button" class="btn" popovertarget="colsPop" id="btnColsPop">Columns</button>
+        </div>
       </div>
       <div class="detail-bar" id="detailInspector">
         Click any row to inspect full token rates (In/Out/Cache Read/Cache Write), task time, and speed.
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap" role="region" aria-labelledby="variantsTitle" tabindex="0">
         <table>
-          <thead>
-            <tr>
-              <th>Base</th>
-              <th data-sort="display_label">Model (Effort)</th>
-              <th class="col-extra" data-sort="provider">Provider</th>
-              <th data-sort="aa_index">AA (&Delta;%)</th>
-              <th data-sort="cost_per_task_usd">$/Task (&Delta;%)</th>
-              <th class="col-extra" data-sort="time_per_task_s">Time</th>
-              <th class="col-extra" data-sort="speed_tok_s">tok/s</th>
-              <th class="col-extra" data-sort="blended_price_per_m">Blend $/1M</th>
-              <th class="col-extra" data-sort="price_in_1m">In/Out/CR/CW</th>
-              <th class="col-extra" data-sort="est_token_vol_vs_base">Tok Vol</th>
-              <th data-sort="value_per_dollar">Val/$</th>
-              <th class="col-extra" data-sort="price_to_intel">$/Pt</th>
-              <th data-sort="pareto_optimal">P</th>
-            </tr>
-          </thead>
+          <thead><tr id="matrixHead"></tr></thead>
           <tbody id="matrixBody"></tbody>
         </table>
       </div>
     </section>
   </main>
+
+  <div popover class="pop" id="colsPop" aria-labelledby="colsPopTitle">
+    <div class="pop-head">
+      <h3 id="colsPopTitle">Columns</h3>
+      <button type="button" class="btn btn-xs" popovertarget="colsPop" popovertargetaction="hide">Done</button>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-xs" id="btnColsCompact">Compact</button>
+      <button type="button" class="btn btn-xs" id="btnColsAll">Show all</button>
+    </div>
+    <ul class="check-list" id="colsList"></ul>
+  </div>
+
+  <div popover class="pop" id="modelsPop" aria-labelledby="modelsPopTitle">
+    <div class="pop-head">
+      <h3 id="modelsPopTitle">Show / hide models</h3>
+      <button type="button" class="btn btn-xs" popovertarget="modelsPop" popovertargetaction="hide">Done</button>
+    </div>
+    <div class="field">
+      <label for="modelsSearch">Find model</label>
+      <input class="input" id="modelsSearch" type="search" placeholder="claude, gpt, gemini..." />
+    </div>
+    <div class="btn-row" style="margin-top:6px">
+      <button type="button" class="btn btn-xs" id="btnModelsShowAll">Show all</button>
+      <button type="button" class="btn btn-xs" id="btnModelsHideMatches">Hide matches</button>
+    </div>
+    <ul class="check-list" id="modelsList"></ul>
+    <div class="pop-section" id="hiddenVariantsSection">
+      <div class="lbl">Hidden effort variants</div>
+      <ul class="check-list" id="hiddenVariantsList"></ul>
+    </div>
+  </div>
 
   <dialog id="addVariantModal" aria-labelledby="modalTitle">
     <h3 id="modalTitle" style="margin:0 0 4px; font-size:14px;">Add or Override Model / Effort Variant</h3>
@@ -502,6 +547,25 @@
         Moonshot: '#c084fc', xAI: '#f43f5e', Meta: '#60a5fa', Custom: '#fde047'
       };
       const EFFORT_ORDER = ['all', 'non-reasoning', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'default'];
+      const LOWER_IS_BETTER = ['cost_per_task_usd', 'time_per_task_s', 'blended_price_per_m', 'price_to_intel'];
+      // Table columns. `extra` = hidden by the Compact preset; `locked` = cannot be hidden.
+      const COLS = [
+        { id: 'base', label: 'Base' },
+        { id: 'model', label: 'Model (Effort)', sort: 'display_label', locked: true },
+        { id: 'provider', label: 'Provider', sort: 'provider', extra: true },
+        { id: 'family', label: 'Family', sort: 'family', extra: true },
+        { id: 'aa', label: 'AA (Δ%)', sort: 'aa_index' },
+        { id: 'cost', label: '$/Task (Δ%)', sort: 'cost_per_task_usd' },
+        { id: 'time', label: 'Time', sort: 'time_per_task_s', extra: true },
+        { id: 'speed', label: 'tok/s', sort: 'speed_tok_s', extra: true },
+        { id: 'blend', label: 'Blend $/1M', sort: 'blended_price_per_m', extra: true },
+        { id: 'rates', label: 'In/Out/CR/CW', sort: 'price_in_1m', extra: true },
+        { id: 'tokvol', label: 'Tok Vol', sort: 'est_token_vol_vs_base', extra: true },
+        { id: 'val', label: 'Val/$', sort: 'value_per_dollar' },
+        { id: 'ppt', label: '$/Pt', sort: 'price_to_intel', extra: true },
+        { id: 'pareto', label: 'P', sort: 'pareto_optimal', title: 'Pareto optimal' },
+        { id: 'hide', label: 'Hide', locked: true, srOnly: true },
+      ];
 
       const state = {
         rawVariants: [],
@@ -513,15 +577,69 @@
         paretoOnly: false,
         concreteOnly: false,
         useLog: true,
-        compactCols: true,
-        userToggledCols: false,
+        colorBy: 'family',
+        hiddenCols: null,      // Set; null = follow responsive default until the user picks
+        hiddenItems: new Set(), // 'm:<model_id>' hides a whole model, 'v:<key>' one effort variant
+        lastHidden: null,
         sortCol: 'aa_index',
         sortAsc: false,
         chart: null,
-        totalModels: 0,
+        familyColors: new Map(),
       };
 
-      function pColor(provider) { return PROVIDER_COLORS[provider] || '#94a3b8'; }
+      // ---------- persistence (localStorage may throw inside sandboxed iframes) ----------
+      function load(key, fallback) { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch (_) { return fallback; } }
+      function save(key, val) { try { if (val == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(val)); } catch (_) {} }
+      const savedCols = load('lx.hiddenCols', null);
+      if (Array.isArray(savedCols)) state.hiddenCols = new Set(savedCols);
+      state.hiddenItems = new Set(load('lx.hiddenItems', []));
+      state.colorBy = load('lx.colorBy', 'family') === 'provider' ? 'provider' : 'family';
+
+      const $ = (id) => document.getElementById(id);
+      const isNarrow = () => $('shellRoot').clientWidth <= 680;
+      const CHART_PALETTE = {
+        dark: { bg: '#0b0f17', text: '#e8eef8', muted: '#93a4bf', grid: 'rgba(148,163,184,0.14)', amber: '#fbbf24', emerald: '#34d399' },
+        light: { bg: '#f4f6fa', text: '#0f172a', muted: '#475569', grid: 'rgba(15,23,42,0.12)', amber: '#b45309', emerald: '#047857' },
+      };
+      const chartTheme = () => CHART_PALETTE[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
+
+      // ---------- theme (two-state toggle: follow host/system, or pin the opposite) ----------
+      function systemScheme() {
+        // Prefer the Antigravity host theme (injected `--background`), else the OS preference.
+        const hostBg = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+        const m = hostBg.match(/^#([0-9a-f]{6})$/i) || hostBg.match(/^#([0-9a-f]{3})$/i);
+        if (m) {
+          const hex = m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1];
+          const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+          return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 0.5 ? 'dark' : 'light';
+        }
+        const rgb = hostBg.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+        if (rgb) return ((0.2126 * rgb[1] + 0.7152 * rgb[2] + 0.0722 * rgb[3]) / 255) < 0.5 ? 'dark' : 'light';
+        return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      function renderedScheme() { return load('lx.theme', null) || systemScheme(); }
+      function applyTheme() {
+        const stored = load('lx.theme', null);
+        const scheme = stored || systemScheme();
+        document.documentElement.dataset.theme = scheme;
+        $('themeIcon').textContent = scheme === 'dark' ? '☾' : '☀';
+        $('themeText').textContent = stored ? (scheme === 'dark' ? 'Dark' : 'Light') : 'Auto';
+        $('btnTheme').setAttribute('aria-label', `Theme: ${stored ? scheme : 'auto (' + scheme + ')'}. Switch to ${scheme === 'dark' ? 'light' : 'dark'}`);
+      }
+      $('btnTheme').addEventListener('click', () => {
+        const target = renderedScheme() === 'dark' ? 'light' : 'dark';
+        save('lx.theme', target === systemScheme() ? null : target);
+        applyTheme();
+        buildFamilyPalette();
+        rerenderChart();
+      });
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'theme-change') setTimeout(() => { applyTheme(); buildFamilyPalette(); rerenderChart(); }, 0);
+      });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); buildFamilyPalette(); rerenderChart(); });
+      window.addEventListener('storage', (e) => { if (e.key === 'lx.theme') { applyTheme(); buildFamilyPalette(); rerenderChart(); } });
+
+      // ---------- helpers ----------
       function normEffort(e) {
         const s = String(e || 'default').toLowerCase().trim();
         if (s === 'ultra' || s === 'ultra_high' || s === 'extra-high') return 'xhigh';
@@ -532,18 +650,90 @@
         if (e === 'non-reasoning') return 'Non-Reas';
         return e.charAt(0).toUpperCase() + e.slice(1);
       }
+      function fmtRate(n) { return n == null ? '--' : '$' + String(Number(Number(n).toFixed(4))); }
+      function familyOf(name) {
+        const base = String(name || '').replace(/\(.*?\)/g, ' ');
+        const fam = base.replace(/[-\s]?v?\d+(?:\.\d+)*[a-z]?\b/gi, ' ').replace(/\s+/g, ' ').trim();
+        return fam.length >= 2 ? fam : (base.trim() || 'Unknown');
+      }
+      function hexToHsl(hex) {
+        const h = hex.replace('#', '');
+        const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        let hue = 0, sat = 0;
+        const l = (max + min) / 2;
+        if (max !== min) {
+          const d = max - min;
+          sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          hue = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+          hue *= 60;
+        }
+        return [hue, sat * 100, l * 100];
+      }
+      function hashHue(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
+      function providerColor(provider) {
+        const hex = PROVIDER_COLORS[provider];
+        if (hex) return hex;
+        return `hsl(${hashHue(provider)}, 60%, ${document.documentElement.dataset.theme === 'light' ? 40 : 62}%)`;
+      }
+      // Families keep their provider's hue family but are shifted so siblings stay distinguishable.
+      // Built from the full dataset so a family's color never changes when filters change.
+      function buildFamilyPalette() {
+        const light = document.documentElement.dataset.theme === 'light';
+        const HUE = [0, 24, -24, 48, -48, 72, -72, 96];
+        const LIG = [0, 9, -7, 4, -3];
+        const byProv = new Map();
+        for (const v of state.rawVariants) {
+          if (!byProv.has(v.provider)) byProv.set(v.provider, new Set());
+          byProv.get(v.provider).add(v.family);
+        }
+        state.familyColors = new Map();
+        for (const [prov, fams] of byProv) {
+          const hex = PROVIDER_COLORS[prov];
+          const [h0, s0] = hex ? hexToHsl(hex) : [hashHue(prov), 65];
+          [...fams].sort().forEach((fam, i) => {
+            const hue = (h0 + HUE[i % HUE.length] + 360) % 360;
+            const sat = Math.min(85, Math.max(55, s0));
+            const lig = (light ? 38 : 62) + LIG[i % LIG.length] * (light ? 0.6 : 1);
+            state.familyColors.set(`${prov}|${fam}`, `hsl(${Math.round(hue)}, ${Math.round(sat)}%, ${Math.round(lig)}%)`);
+          });
+        }
+      }
+      function familyColor(v) { return state.familyColors.get(`${v.provider}|${v.family}`) || providerColor(v.provider); }
+      function colorFor(v) { return state.colorBy === 'provider' ? providerColor(v.provider) : familyColor(v); }
+      function groupKey(v) { return state.colorBy === 'provider' ? v.provider : v.family; }
+
       function getWeights() {
-        return [
-          parseFloat(document.getElementById('wIn').value) || 0,
-          parseFloat(document.getElementById('wOut').value) || 0,
-          parseFloat(document.getElementById('wCr').value) || 0,
-          parseFloat(document.getElementById('wCw').value) || 0,
-        ];
+        return ['wIn', 'wOut', 'wCr', 'wCw'].map(id => parseFloat($(id).value) || 0);
       }
       function calcBlended(v, w) {
         const sum = w[0] + w[1] + w[2] + w[3];
         if (sum <= 0) return 0;
         return ((w[0] * (v.price_in_1m || 0)) + (w[1] * (v.price_out_1m || 0)) + (w[2] * (v.cache_read_1m || 0)) + (w[3] * (v.cache_write_1m || 0))) / sum;
+      }
+      function isHidden(v) { return state.hiddenItems.has('m:' + v.model_id) || state.hiddenItems.has('v:' + v.key); }
+      function announce(msg) { $('liveStatus').textContent = msg; }
+      function showNotice(text, { error = false, actionLabel = null, onAction = null } = {}) {
+        const n = $('notice');
+        n.textContent = '';
+        n.classList.toggle('is-error', error);
+        if (!text) return;
+        n.appendChild(document.createTextNode(text));
+        if (actionLabel && onAction) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn btn-xs';
+          b.textContent = actionLabel;
+          b.addEventListener('click', onAction);
+          n.appendChild(b);
+        }
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'btn btn-xs icon-btn';
+        x.setAttribute('aria-label', 'Dismiss message');
+        x.textContent = '✕';
+        x.addEventListener('click', () => showNotice(''));
+        n.appendChild(x);
       }
 
       function flattenFromModels(models) {
@@ -564,10 +754,6 @@
           for (const v of eb) {
             const eff = normEffort(v.effort);
             const effLbl = fmtEffort(eff);
-            const pin = v.price_in_1m != null ? Number(v.price_in_1m) : bIn;
-            const pout = v.price_out_1m != null ? Number(v.price_out_1m) : bOut;
-            const pcr = v.cache_read_1m != null ? Number(v.cache_read_1m) : bCr;
-            const pcw = v.cache_write_1m != null ? Number(v.cache_write_1m) : bCw;
             rows.push({
               key: `${m.id}:${eff}`,
               model_id: m.id,
@@ -581,10 +767,10 @@
               cost_per_task_usd: v.eval_cost_usd != null ? Number(v.eval_cost_usd) : null,
               time_per_task_s: v.time_per_task_s != null ? Number(v.time_per_task_s) : null,
               speed_tok_s: v.speed_tok_s != null ? Number(v.speed_tok_s) : null,
-              price_in_1m: pin,
-              price_out_1m: pout,
-              cache_read_1m: pcr,
-              cache_write_1m: pcw,
+              price_in_1m: v.price_in_1m != null ? Number(v.price_in_1m) : bIn,
+              price_out_1m: v.price_out_1m != null ? Number(v.price_out_1m) : bOut,
+              cache_read_1m: v.cache_read_1m != null ? Number(v.cache_read_1m) : bCr,
+              cache_write_1m: v.cache_write_1m != null ? Number(v.cache_write_1m) : bCw,
               blended_price_per_m: 0,
             });
           }
@@ -592,16 +778,167 @@
         return rows;
       }
 
-      function applyResponsiveDefaults() {
-        const isNarrow = document.getElementById('shellRoot').clientWidth <= 680;
-        if (!state.userToggledCols) state.compactCols = isNarrow;
-        document.getElementById('shellRoot').classList.toggle('compact-cols', state.compactCols);
-        document.getElementById('btnToggleCols').classList.toggle('active', !state.compactCols);
-        document.getElementById('btnToggleCols').textContent = state.compactCols ? 'All Cols' : 'Compact';
-        const adv = document.getElementById('advFilters');
-        if (!adv.hasAttribute('data-user-toggled')) {
-          adv.open = !isNarrow;
+      // ---------- columns ----------
+      function hiddenColsNow() {
+        if (state.hiddenCols) return state.hiddenCols;
+        return new Set(isNarrow() ? COLS.filter(c => c.extra).map(c => c.id) : []);
+      }
+      function visibleCols() { const h = hiddenColsNow(); return COLS.filter(c => c.locked || !h.has(c.id)); }
+      function setHiddenCols(set) {
+        state.hiddenCols = set;
+        save('lx.hiddenCols', [...set]);
+        renderColsList();
+        renderHead();
+        recomputeAndRender();
+      }
+      function renderColsList() {
+        const ul = $('colsList');
+        ul.textContent = '';
+        const h = hiddenColsNow();
+        for (const c of COLS.filter(c => !c.locked)) {
+          const li = document.createElement('li');
+          const lab = document.createElement('label');
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = !h.has(c.id);
+          cb.addEventListener('change', () => {
+            const next = new Set(hiddenColsNow());
+            if (cb.checked) next.delete(c.id); else next.add(c.id);
+            setHiddenCols(next);
+          });
+          lab.append(cb, document.createTextNode(c.title || c.label));
+          li.appendChild(lab);
+          ul.appendChild(li);
         }
+      }
+      function renderHead() {
+        const tr = $('matrixHead');
+        tr.textContent = '';
+        for (const c of visibleCols()) {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.dataset.col = c.id;
+          if (c.sort) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'sort-btn';
+            b.dataset.sort = c.sort;
+            b.textContent = c.label;
+            b.setAttribute('aria-description', 'Sortable');
+            if (c.title) b.title = c.title;
+            b.addEventListener('click', () => {
+              if (state.sortCol === c.sort) state.sortAsc = !state.sortAsc;
+              else { state.sortCol = c.sort; state.sortAsc = LOWER_IS_BETTER.includes(c.sort) || c.sort === 'display_label' || c.sort === 'provider' || c.sort === 'family'; }
+              recomputeAndRender();
+              announce(`Sorted by ${c.title || c.label}, ${state.sortAsc ? 'ascending' : 'descending'}`);
+            });
+            th.appendChild(b);
+          } else if (c.srOnly) {
+            const s = document.createElement('span');
+            s.className = 'sr-only';
+            s.textContent = c.label;
+            th.appendChild(s);
+          } else {
+            th.textContent = c.label;
+          }
+          tr.appendChild(th);
+        }
+        updateSortIndicators();
+      }
+      function updateSortIndicators() {
+        $('matrixHead').querySelectorAll('th').forEach(th => {
+          const b = th.querySelector('.sort-btn');
+          if (b && b.dataset.sort === state.sortCol) th.setAttribute('aria-sort', state.sortAsc ? 'ascending' : 'descending');
+          else th.removeAttribute('aria-sort');
+        });
+      }
+
+      // ---------- hide models ----------
+      function persistHidden() { save('lx.hiddenItems', [...state.hiddenItems]); }
+      function hideItem(id, label) {
+        state.hiddenItems.add(id);
+        persistHidden();
+        state.lastHidden = id;
+        showNotice(`Hidden: ${label}.`, { actionLabel: 'Undo', onAction: () => { unhideItem(id); showNotice(''); } });
+        announce(`${label} hidden`);
+        renderModelsList();
+        recomputeAndRender();
+      }
+      function unhideItem(id) {
+        state.hiddenItems.delete(id);
+        persistHidden();
+        renderModelsList();
+        recomputeAndRender();
+      }
+      function modelIndex() {
+        const map = new Map();
+        for (const v of state.rawVariants) {
+          if (!map.has(v.model_id)) map.set(v.model_id, { id: v.model_id, name: v.name, provider: v.provider, family: v.family, count: 0, sample: v });
+          map.get(v.model_id).count++;
+        }
+        return [...map.values()].sort((a, b) => a.provider.localeCompare(b.provider) || a.name.localeCompare(b.name));
+      }
+      function modelMatches(m) {
+        const terms = $('modelsSearch').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        if (!terms.length) return true;
+        const hay = `${m.id} ${m.name} ${m.provider} ${m.family}`.toLowerCase();
+        return terms.some(t => hay.includes(t));
+      }
+      function renderModelsList() {
+        const ul = $('modelsList');
+        ul.textContent = '';
+        for (const m of modelIndex().filter(modelMatches)) {
+          const li = document.createElement('li');
+          const lab = document.createElement('label');
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = !state.hiddenItems.has('m:' + m.id);
+          cb.addEventListener('change', () => {
+            if (cb.checked) state.hiddenItems.delete('m:' + m.id); else state.hiddenItems.add('m:' + m.id);
+            persistHidden();
+            recomputeAndRender();
+          });
+          const dot = document.createElement('span');
+          dot.className = 'fam-dot';
+          dot.style.background = familyColor(m.sample);
+          dot.setAttribute('aria-hidden', 'true');
+          const meta = document.createElement('span');
+          meta.className = 'meta';
+          meta.textContent = `${m.provider} · ${m.count}`;
+          lab.append(cb, dot, document.createTextNode(m.name), meta);
+          li.appendChild(lab);
+          ul.appendChild(li);
+        }
+        if (!ul.children.length) {
+          const li = document.createElement('li');
+          li.className = 'muted';
+          li.textContent = 'No models match.';
+          ul.appendChild(li);
+        }
+        const hv = $('hiddenVariantsList');
+        hv.textContent = '';
+        const variants = [...state.hiddenItems].filter(k => k.startsWith('v:'));
+        $('hiddenVariantsSection').classList.toggle('hidden', !variants.length);
+        for (const k of variants) {
+          const v = state.rawVariants.find(r => r.key === k.slice(2));
+          const li = document.createElement('li');
+          const lab = document.createElement('label');
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn btn-xs';
+          b.textContent = 'Show';
+          b.addEventListener('click', () => unhideItem(k));
+          lab.append(b, document.createTextNode(v ? v.display_label : k.slice(2)));
+          li.appendChild(lab);
+          hv.appendChild(li);
+        }
+      }
+
+      // ---------- data ----------
+      function applyResponsiveDefaults() {
+        const adv = $('advFilters');
+        if (!adv.hasAttribute('data-user-toggled')) adv.open = !isNarrow();
+        if (!state.hiddenCols) { renderColsList(); renderHead(); }
       }
 
       async function loadData(isReload = false) {
@@ -611,11 +948,11 @@
           state.baseKey = injected.base_key || null;
           if (injected.initial_chart) state.activeTab = injected.initial_chart;
           if (Array.isArray(injected.weights) && injected.weights.length === 4) {
-            ['wIn', 'wOut', 'wCr', 'wCw'].forEach((id, idx) => { document.getElementById(id).value = injected.weights[idx]; });
+            ['wIn', 'wOut', 'wCr', 'wCw'].forEach((id, idx) => { $(id).value = injected.weights[idx]; });
           }
-          document.getElementById('sourceBadge').textContent = `${state.rawVariants.length} snapshot`;
-          document.getElementById('backLink').style.display = 'none';
-          document.getElementById('btnRefreshLive').style.display = 'none';
+          $('sourceBadge').textContent = `${state.rawVariants.length} snapshot`;
+          $('backLink').style.display = 'none';
+          $('btnRefreshLive').style.display = 'none';
         } else {
           let payload = null;
           for (const url of ['/api/ai', '../../../data/ai/models_master.json']) {
@@ -625,27 +962,36 @@
             } catch (_) {}
           }
           if (!payload) {
-            document.getElementById('sourceBadge').textContent = 'Offline';
+            $('sourceBadge').textContent = 'Offline';
+            $('sourceBadge').classList.add('is-error');
+            showNotice('Could not load model data. Start Database Manager (start-server.bat, port 8770) or check data/ai/models_master.json, then retry.', {
+              error: true, actionLabel: 'Retry', onAction: () => { showNotice(''); loadData(true); },
+            });
             return;
           }
           const models = Array.isArray(payload) ? payload : (payload.models || []);
-          state.totalModels = models.length;
           state.rawVariants = flattenFromModels(models);
-          document.getElementById('sourceBadge').textContent = `${state.rawVariants.length} vars · ${models.length} models`;
+          $('sourceBadge').classList.remove('is-error');
+          $('sourceBadge').textContent = `${state.rawVariants.length} vars · ${models.length} models`;
         }
+        state.rawVariants.forEach(v => { v.family = v.family || familyOf(v.name); });
 
-        if (!state.baseKey) {
+        if (!state.baseKey || !state.rawVariants.some(v => v.key === state.baseKey)) {
           const defBase = state.rawVariants.find(v => v.key.toLowerCase().includes('gemini-4-hydrogen:medium')) || state.rawVariants[0];
           state.baseKey = defBase ? defBase.key : null;
         }
+        buildFamilyPalette();
         applyResponsiveDefaults();
+        renderColsList();
+        renderHead();
+        renderModelsList();
         populateSelectors();
         syncTabsUi();
         recomputeAndRender();
       }
 
       function populateSelectors() {
-        const provSel = document.getElementById('providerSelect');
+        const provSel = $('providerSelect');
         const curProv = provSel.value;
         while (provSel.options.length > 1) provSel.remove(1);
         [...new Set(state.rawVariants.map(v => v.provider))].sort().forEach(p => {
@@ -655,7 +1001,7 @@
         });
         provSel.value = curProv;
 
-        const baseSel = document.getElementById('baseSelect');
+        const baseSel = $('baseSelect');
         baseSel.textContent = '';
         [...state.rawVariants].sort((a, b) => b.aa_index - a.aa_index).forEach(v => {
           const opt = document.createElement('option');
@@ -665,17 +1011,19 @@
         });
         if (state.baseKey) baseSel.value = state.baseKey;
 
-        const chipBar = document.getElementById('effortChips');
+        const chipBar = $('effortChips');
         while (chipBar.children.length > 1) chipBar.removeChild(chipBar.lastChild);
         const availEfforts = new Set(state.rawVariants.map(v => v.effort));
         EFFORT_ORDER.filter(e => e === 'all' || availEfforts.has(e)).forEach(eff => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'chip' + (state.effortFilter === eff ? ' active' : '');
+          btn.className = 'chip';
+          btn.dataset.effort = eff;
+          btn.setAttribute('aria-pressed', state.effortFilter === eff ? 'true' : 'false');
           btn.textContent = eff === 'all' ? 'All' : fmtEffort(eff);
           btn.addEventListener('click', () => {
             state.effortFilter = eff;
-            populateSelectors();
+            chipBar.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.effort === eff ? 'true' : 'false'));
             recomputeAndRender();
           });
           chipBar.appendChild(btn);
@@ -684,19 +1032,21 @@
 
       function recomputeAndRender() {
         const w = getWeights();
-        const qTerms = document.getElementById('searchInput').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-        const provF = document.getElementById('providerSelect').value;
-        const minIntel = parseFloat(document.getElementById('minIntelInput').value);
-        const maxCost = parseFloat(document.getElementById('maxCostInput').value);
+        const qTerms = $('searchInput').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        const provF = $('providerSelect').value;
+        const minIntel = parseFloat($('minIntelInput').value);
+        const maxCost = parseFloat($('maxCostInput').value);
 
-        document.getElementById('advSummaryHint').textContent =
+        $('advSummaryHint').textContent =
           `${provF || 'All'} · ${Math.round(w[0]*100)}/${Math.round(w[1]*100)}/${Math.round(w[2]*100)}/${Math.round(w[3]*100)}`;
 
         state.rawVariants.forEach(v => { v.blended_price_per_m = calcBlended(v, w); });
 
+        let hiddenCount = 0;
         let list = state.rawVariants.filter(v => {
+          if (isHidden(v)) { hiddenCount++; return false; }
           if (qTerms.length) {
-            const hay = `${v.key} ${v.name} ${v.display_label} ${v.provider}`.toLowerCase();
+            const hay = `${v.key} ${v.name} ${v.display_label} ${v.provider} ${v.family}`.toLowerCase();
             if (!qTerms.some(t => hay.includes(t))) return false;
           }
           if (provF && v.provider !== provF) return false;
@@ -706,6 +1056,7 @@
           if (!Number.isNaN(maxCost) && (v.cost_per_task_usd == null || v.cost_per_task_usd > maxCost)) return false;
           return true;
         });
+        state.hiddenCount = hiddenCount;
 
         const costed = list.filter(v => v.cost_per_task_usd != null && v.cost_per_task_usd > 0);
         const pKeys = new Set();
@@ -744,59 +1095,63 @@
 
         if (state.paretoOnly) list = list.filter(v => v.pareto_optimal);
 
+        const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
         list.sort((a, b) => {
           const av = a[state.sortCol];
           const bv = b[state.sortCol];
           if (av == null && bv == null) return 0;
           if (av == null) return 1;
           if (bv == null) return -1;
-          if (typeof av === 'string') return state.sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+          if (typeof av === 'string') return state.sortAsc ? collator.compare(av, bv) : collator.compare(bv, av);
           return state.sortAsc ? (av - bv) : (bv - av);
         });
 
         state.filtered = list;
+        updateSortIndicators();
         renderKpis(base, list);
         renderDetail(list.find(v => v.key === state.selectedRowKey) || base);
         renderTable(base, list);
         renderChart(base, list);
       }
 
+      function setKpi(id, value, subId, sub) {
+        $(id).textContent = value;
+        $(id).title = value;
+        $(subId).textContent = sub;
+      }
       function renderKpis(base, list) {
-        document.getElementById('kpiBaseName').textContent = base ? base.display_label : '—';
-        document.getElementById('kpiBaseMeta').textContent = base
+        setKpi('kpiBaseName', base ? base.display_label : '—', 'kpiBaseMeta', base
           ? `AA ${base.aa_index.toFixed(1)} · $${base.cost_per_task_usd != null ? base.cost_per_task_usd.toFixed(2) : '--'} · Blend $${base.blended_price_per_m.toFixed(2)}`
-          : '—';
+          : '—');
 
-        const byVal = [...list].filter(v => v.value_per_dollar != null && v.pareto_optimal).sort((a, b) => b.value_per_dollar - a.value_per_dollar);
-        const topV = byVal[0];
-        document.getElementById('kpiTopValue').textContent = topV ? `${topV.display_label} (${topV.value_per_dollar.toFixed(2)}x)` : '—';
-        document.getElementById('kpiTopValueSub').textContent = topV ? `AA ${topV.aa_index.toFixed(1)} · $${topV.cost_per_task_usd.toFixed(2)}/task` : '—';
+        const topV = [...list].filter(v => v.value_per_dollar != null && v.pareto_optimal).sort((a, b) => b.value_per_dollar - a.value_per_dollar)[0];
+        setKpi('kpiTopValue', topV ? topV.display_label : '—', 'kpiTopValueSub', topV ? `${topV.value_per_dollar.toFixed(2)}× · AA ${topV.aa_index.toFixed(1)} · $${topV.cost_per_task_usd.toFixed(2)}` : '—');
 
-        const byIntel = [...list].sort((a, b) => b.aa_index - a.aa_index);
-        const topI = byIntel[0];
-        document.getElementById('kpiTopIntel').textContent = topI ? `${topI.display_label} (${topI.aa_index.toFixed(1)})` : '—';
-        document.getElementById('kpiTopIntelSub').textContent = topI && topI.cost_per_task_usd != null ? `$${topI.cost_per_task_usd.toFixed(2)} (${topI.intel_pct >= 0 ? '+' : ''}${topI.intel_pct.toFixed(1)}%)` : '—';
+        const topI = [...list].sort((a, b) => b.aa_index - a.aa_index)[0];
+        setKpi('kpiTopIntel', topI ? topI.display_label : '—', 'kpiTopIntelSub', topI
+          ? `AA ${topI.aa_index.toFixed(1)}${topI.intel_pct != null ? ` (${topI.intel_pct >= 0 ? '+' : ''}${topI.intel_pct.toFixed(1)}%)` : ''}${topI.cost_per_task_usd != null ? ` · $${topI.cost_per_task_usd.toFixed(2)}` : ''}`
+          : '—');
 
-        const byCost = [...list].filter(v => v.cost_per_task_usd != null).sort((a, b) => a.cost_per_task_usd - b.cost_per_task_usd);
-        const lowC = byCost[0];
-        document.getElementById('kpiLowestCost').textContent = lowC ? `${lowC.display_label} ($${lowC.cost_per_task_usd.toFixed(2)})` : '—';
-        document.getElementById('kpiLowestCostSub').textContent = lowC ? `AA ${lowC.aa_index.toFixed(1)} · ${lowC.speed_tok_s != null ? lowC.speed_tok_s.toFixed(0) + ' t/s' : '--'}` : '—';
+        const lowC = [...list].filter(v => v.cost_per_task_usd != null).sort((a, b) => a.cost_per_task_usd - b.cost_per_task_usd)[0];
+        setKpi('kpiLowestCost', lowC ? lowC.display_label : '—', 'kpiLowestCostSub', lowC
+          ? `$${lowC.cost_per_task_usd.toFixed(2)} · AA ${lowC.aa_index.toFixed(1)}${lowC.speed_tok_s != null ? ` · ${lowC.speed_tok_s.toFixed(0)} t/s` : ''}`
+          : '—');
       }
 
       function renderDetail(v) {
-        const el = document.getElementById('detailInspector');
+        const el = $('detailInspector');
         el.textContent = '';
         if (!v) {
-          el.textContent = 'Select any row to inspect token rates and timing.';
+          el.textContent = state.rawVariants.length ? 'No variants match the current filters. Clear the search or reset hidden models.' : 'Select any row to inspect token rates and timing.';
           return;
         }
         const items = [
-          [v.display_label, `${v.provider}`],
+          [v.display_label, `${v.provider} · ${v.family}`],
           ['Time', v.time_per_task_s != null ? `${v.time_per_task_s.toFixed(0)}s` : '--'],
           ['Speed', v.speed_tok_s != null ? `${v.speed_tok_s.toFixed(0)} tok/s` : '--'],
-          ['In/Out/CR/CW', `$${v.price_in_1m}/$${v.price_out_1m}/$${v.cache_read_1m}/$${v.cache_write_1m}`],
+          ['In/Out/CR/CW', [v.price_in_1m, v.price_out_1m, v.cache_read_1m, v.cache_write_1m].map(fmtRate).join(' / ')],
           ['Blend', `$${v.blended_price_per_m.toFixed(2)}/1M`],
-          ['TokVol', v.est_token_vol_vs_base != null ? `${v.est_token_vol_vs_base.toFixed(2)}x` : '--'],
+          ['TokVol', v.est_token_vol_vs_base != null ? `${v.est_token_vol_vs_base.toFixed(2)}×` : '--'],
           ['$/Pt', v.price_to_intel != null ? `$${v.price_to_intel.toFixed(4)}` : '--'],
         ];
         items.forEach(([k, val]) => {
@@ -815,140 +1170,197 @@
         el.textContent = text;
         return el;
       }
+      function deltaCell(text, pct, goodWhenNegative) {
+        const cell = document.createElement('td');
+        cell.textContent = text;
+        if (pct != null) {
+          const s = document.createElement('span');
+          const good = goodWhenNegative ? pct <= 0 : pct >= 0;
+          s.className = 'sub-num ' + (good ? 'pos' : (goodWhenNegative ? 'muted' : 'neg'));
+          s.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(0)}%`;
+          cell.appendChild(s);
+        }
+        return cell;
+      }
 
-      function renderTable(base, list) {
-        const tbody = document.getElementById('matrixBody');
-        tbody.textContent = '';
-        document.getElementById('tableCountHint').textContent = `(${list.length}/${state.rawVariants.length})`;
+      function selectRow(v, tr) {
+        state.selectedRowKey = v.key;
+        renderDetail(v);
+        $('matrixBody').querySelectorAll('tr').forEach(r => r.classList.remove('is-selected'));
+        tr.classList.add('is-selected');
+      }
 
-        for (const v of list) {
-          const tr = document.createElement('tr');
-          const isBase = base && v.key === base.key;
-          const isSel = state.selectedRowKey === v.key;
-          tr.className = 'data-row' + (isBase ? ' is-base' : '') + (isSel ? ' is-selected' : '');
-          tr.addEventListener('click', () => {
-            state.selectedRowKey = v.key;
-            renderDetail(v);
-            tbody.querySelectorAll('tr').forEach(r => r.classList.remove('is-selected'));
-            tr.classList.add('is-selected');
-          });
-
-          const baseCell = document.createElement('td');
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'btn' + (isBase ? ' active' : '');
-          btn.style.padding = '1px 6px';
-          btn.style.fontSize = '10px';
-          btn.textContent = isBase ? 'Base' : 'Set';
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            state.baseKey = v.key;
-            document.getElementById('baseSelect').value = v.key;
-            recomputeAndRender();
-          });
-          baseCell.appendChild(btn);
-          tr.appendChild(baseCell);
-
-          const nameCell = document.createElement('td');
-          nameCell.style.fontWeight = '700';
-          const nSpan = document.createElement('span');
-          nSpan.className = 'model-name';
-          nSpan.title = v.display_label;
-          nSpan.textContent = v.name;
-          nameCell.appendChild(nSpan);
-          if (v.effort !== 'default') {
-            nameCell.appendChild(document.createTextNode(' '));
-            const effTag = document.createElement('span');
-            effTag.className = 'tag tag-effort';
-            effTag.textContent = v.effort_label;
-            nameCell.appendChild(effTag);
+      function buildCell(colId, v, base, tr) {
+        switch (colId) {
+          case 'base': {
+            const cell = document.createElement('td');
+            const isBase = base && v.key === base.key;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-xs' + (isBase ? ' active' : '');
+            btn.textContent = isBase ? 'Base' : 'Set';
+            btn.setAttribute('aria-label', isBase ? `${v.display_label} is the baseline` : `Set ${v.display_label} as baseline`);
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.baseKey = v.key;
+              $('baseSelect').value = v.key;
+              recomputeAndRender();
+            });
+            cell.appendChild(btn);
+            return cell;
           }
-          tr.appendChild(nameCell);
-
-          tr.appendChild(td(v.provider, 'muted col-extra'));
-
-          const aaCell = document.createElement('td');
-          aaCell.textContent = v.aa_index.toFixed(1);
-          if (v.intel_pct != null) {
-            const dSpan = document.createElement('span');
-            dSpan.className = 'sub-num ' + (v.intel_pct >= 0 ? 'pos' : 'neg');
-            dSpan.textContent = `${v.intel_pct >= 0 ? '+' : ''}${v.intel_pct.toFixed(0)}%`;
-            aaCell.appendChild(dSpan);
+          case 'model': {
+            const cell = document.createElement('td');
+            const dot = document.createElement('span');
+            dot.className = 'fam-dot';
+            dot.style.background = familyColor(v);
+            dot.setAttribute('aria-hidden', 'true');
+            const nb = document.createElement('button');
+            nb.type = 'button';
+            nb.className = 'name-btn';
+            nb.title = `${v.display_label} — inspect`;
+            const nSpan = document.createElement('span');
+            nSpan.className = 'model-name';
+            nSpan.textContent = v.name;
+            nb.appendChild(nSpan);
+            nb.addEventListener('click', (e) => { e.stopPropagation(); selectRow(v, tr); });
+            cell.append(dot, nb);
+            if (v.effort !== 'default') {
+              cell.appendChild(document.createTextNode(' '));
+              const effTag = document.createElement('span');
+              effTag.className = 'tag tag-effort';
+              effTag.textContent = v.effort_label;
+              cell.appendChild(effTag);
+            }
+            return cell;
           }
-          tr.appendChild(aaCell);
-
-          const costCell = document.createElement('td');
-          costCell.textContent = v.cost_per_task_usd != null ? `$${v.cost_per_task_usd.toFixed(2)}` : '--';
-          if (v.cost_pct != null) {
-            const cSpan = document.createElement('span');
-            cSpan.className = 'sub-num ' + (v.cost_pct <= 0 ? 'pos' : 'muted');
-            cSpan.textContent = `${v.cost_pct >= 0 ? '+' : ''}${v.cost_pct.toFixed(0)}%`;
-            costCell.appendChild(cSpan);
+          case 'provider': return td(v.provider, 'muted');
+          case 'family': return td(v.family, 'muted');
+          case 'aa': return deltaCell(v.aa_index.toFixed(1), v.intel_pct, false);
+          case 'cost': return deltaCell(v.cost_per_task_usd != null ? `$${v.cost_per_task_usd.toFixed(2)}` : '--', v.cost_pct, true);
+          case 'time': return td(v.time_per_task_s != null ? `${v.time_per_task_s.toFixed(0)}s` : '--');
+          case 'speed': return td(v.speed_tok_s != null ? `${v.speed_tok_s.toFixed(0)}` : '--');
+          case 'blend': return td(`$${v.blended_price_per_m.toFixed(2)}`);
+          case 'rates': return td([v.price_in_1m, v.price_out_1m, v.cache_read_1m, v.cache_write_1m].map(n => n == null ? '--' : String(Number(Number(n).toFixed(4)))).join('/'), 'muted');
+          case 'tokvol': return td(v.est_token_vol_vs_base != null ? `${v.est_token_vol_vs_base.toFixed(2)}×` : '--');
+          case 'val': return td(v.value_per_dollar != null ? `${v.value_per_dollar.toFixed(2)}×` : '--');
+          case 'ppt': return td(v.price_to_intel != null ? `$${v.price_to_intel.toFixed(3)}` : '--');
+          case 'pareto': {
+            const cell = document.createElement('td');
+            if (v.pareto_optimal) {
+              const pTag = document.createElement('span');
+              pTag.className = 'tag tag-pareto';
+              pTag.textContent = '★';
+              pTag.title = 'Pareto optimal';
+              pTag.setAttribute('aria-label', 'Pareto optimal');
+              cell.appendChild(pTag);
+            } else {
+              cell.textContent = '·';
+              cell.className = 'muted';
+            }
+            return cell;
           }
-          tr.appendChild(costCell);
-
-          tr.appendChild(td(v.time_per_task_s != null ? `${v.time_per_task_s.toFixed(0)}s` : '--', 'col-extra'));
-          tr.appendChild(td(v.speed_tok_s != null ? `${v.speed_tok_s.toFixed(0)}` : '--', 'col-extra'));
-          tr.appendChild(td(`$${v.blended_price_per_m.toFixed(2)}`, 'col-extra'));
-          tr.appendChild(td(`${v.price_in_1m}/${v.price_out_1m}/${v.cache_read_1m}/${v.cache_write_1m}`, 'muted col-extra'));
-          tr.appendChild(td(v.est_token_vol_vs_base != null ? `${v.est_token_vol_vs_base.toFixed(2)}x` : '--', 'col-extra'));
-          tr.appendChild(td(v.value_per_dollar != null ? `${v.value_per_dollar.toFixed(2)}x` : '--'));
-          tr.appendChild(td(v.price_to_intel != null ? `$${v.price_to_intel.toFixed(3)}` : '--', 'col-extra'));
-
-          const pCell = document.createElement('td');
-          if (v.pareto_optimal) {
-            const pTag = document.createElement('span');
-            pTag.className = 'tag tag-pareto';
-            pTag.textContent = '★';
-            pTag.title = 'Pareto Optimal';
-            pCell.appendChild(pTag);
-          } else {
-            pCell.textContent = '·';
-            pCell.className = 'muted';
+          case 'hide': {
+            const cell = document.createElement('td');
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn icon-btn';
+            b.textContent = '✕';
+            b.title = `Hide ${v.display_label}`;
+            b.setAttribute('aria-label', `Hide ${v.display_label}`);
+            b.addEventListener('click', (e) => { e.stopPropagation(); hideItem('v:' + v.key, v.display_label); });
+            cell.appendChild(b);
+            return cell;
           }
-          tr.appendChild(pCell);
-          tbody.appendChild(tr);
+          default: return td('');
         }
       }
 
+      function renderTable(base, list) {
+        const tbody = $('matrixBody');
+        tbody.textContent = '';
+        const hiddenNote = state.hiddenCount ? ` · ${state.hiddenCount} hidden` : '';
+        $('tableCountHint').textContent = `(${list.length}/${state.rawVariants.length}${hiddenNote})`;
+        const nHiddenModels = [...state.hiddenItems].length;
+        $('btnModelsPop').textContent = nHiddenModels ? `Models (${nHiddenModels} hidden)` : 'Models';
+        const cols = visibleCols();
+
+        if (!list.length) {
+          const tr = document.createElement('tr');
+          const cell = td(state.rawVariants.length ? 'No variants match. Clear filters, or open Models to unhide.' : 'No data loaded.', 'muted');
+          cell.colSpan = cols.length;
+          tr.appendChild(cell);
+          tbody.appendChild(tr);
+          return;
+        }
+        const frag = document.createDocumentFragment();
+        for (const v of list) {
+          const tr = document.createElement('tr');
+          const isBase = base && v.key === base.key;
+          tr.className = 'data-row' + (isBase ? ' is-base' : '') + (state.selectedRowKey === v.key ? ' is-selected' : '');
+          tr.addEventListener('click', () => selectRow(v, tr));
+          for (const c of cols) tr.appendChild(buildCell(c.id, v, base, tr));
+          frag.appendChild(tr);
+        }
+        tbody.appendChild(frag);
+      }
+
+      // ---------- charts ----------
+      function axisOpts(extra = {}) {
+        const ct = chartTheme();
+        return {
+          ticks: { color: ct.muted, font: { size: 10 }, ...(extra.ticks || {}) },
+          grid: { color: ct.grid },
+          ...(extra.title ? { title: { display: true, text: extra.title, color: ct.muted, font: { size: 10 } } } : {}),
+          ...(extra.type ? { type: extra.type } : {}),
+        };
+      }
+      function legendOpts(display = true, extra = {}) {
+        return { display, labels: { color: chartTheme().text, boxWidth: 10, font: { size: 10 }, ...extra } };
+      }
+      // Category x-axis labels tinted by model family so grouped bars stay attributable.
+      function familyTicks(rows) {
+        return { font: { size: 9.5 }, maxRotation: 40, autoSkip: false, color: (ctx) => (rows[ctx.index] ? familyColor(rows[ctx.index]) : chartTheme().muted) };
+      }
+      function familyLegend(rows) {
+        const seen = new Map();
+        for (const v of rows) { const k = groupKey(v); if (!seen.has(k)) seen.set(k, colorFor(v)); }
+        const text = chartTheme().text;
+        return [...seen].map(([k, c]) => ({ text: k, fillStyle: c, strokeStyle: c, fontColor: text, lineWidth: 0, hidden: false }));
+      }
+      function rerenderChart() { if (state.rawVariants.length) renderChart(state.rawVariants.find(v => v.key === state.baseKey), state.filtered); }
+
       function renderChart(base, list) {
         if (typeof Chart === 'undefined') return;
-        const canvas = document.getElementById('explorerCanvas');
-        if (state.chart) {
-          state.chart.destroy();
-          state.chart = null;
-        }
-        const ctx = canvas.getContext('2d');
+        if (state.chart) { state.chart.destroy(); state.chart = null; }
+        const ctx = $('explorerCanvas').getContext('2d');
         const tab = state.activeTab;
+        const showLegend = !isNarrow();
+        const ct = chartTheme();
+        const amber = ct.amber;
+        const bg = ct.bg;
 
-        const isNarrow = document.getElementById('shellRoot').clientWidth <= 680;
-        const showLegend = !isNarrow;
         if (tab === 'pareto' || tab === 'ratios') {
-          const xField = tab === 'pareto' ? 'cost_per_task_usd' : document.getElementById('xAxisSelect').value;
-          const yField = tab === 'pareto' ? 'aa_index' : document.getElementById('yAxisSelect').value;
+          const xField = tab === 'pareto' ? 'cost_per_task_usd' : $('xAxisSelect').value;
+          const yField = tab === 'pareto' ? 'aa_index' : $('yAxisSelect').value;
           const pts = list.filter(v => v[xField] != null && v[yField] != null && (!state.useLog || v[xField] > 0));
           const paretoPts = pts.filter(v => v.pareto_optimal).sort((a, b) => a[xField] - b[xField]);
           const datasets = [];
           if (tab === 'pareto' && paretoPts.length > 1) {
             datasets.push({
-              type: 'line',
-              label: 'Pareto',
+              type: 'line', label: 'Pareto',
               data: paretoPts.map(v => ({ x: v[xField], y: v[yField] })),
-              borderColor: '#fbbf24',
-              borderWidth: 2,
-              borderDash: [4, 3],
-              pointRadius: 0,
-              fill: false,
+              borderColor: amber, borderWidth: 2, borderDash: [4, 3], pointRadius: 0, fill: false,
             });
           }
-          const byProv = {};
-          for (const v of pts) (byProv[v.provider] ||= []).push(v);
-          for (const [prov, arr] of Object.entries(byProv)) {
+          const groups = new Map();
+          for (const v of pts) { const k = groupKey(v); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(v); }
+          for (const [k, arr] of groups) {
             datasets.push({
-              label: prov,
+              label: k,
               data: arr.map(v => ({ x: v[xField], y: v[yField], raw: v })),
-              backgroundColor: pColor(prov),
-              borderColor: arr.map(v => v.pareto_optimal ? '#fbbf24' : '#0b0f17'),
+              backgroundColor: colorFor(arr[0]),
+              borderColor: arr.map(v => v.pareto_optimal ? amber : bg),
               borderWidth: arr.map(v => v.pareto_optimal ? 2 : 1),
               pointRadius: arr.map(v => (base && v.key === base.key) ? 8 : (v.pareto_optimal ? 6 : 4)),
             });
@@ -957,23 +1369,13 @@
             type: 'scatter',
             data: { datasets },
             options: {
-              responsive: true,
-              maintainAspectRatio: false,
+              responsive: true, maintainAspectRatio: false,
               scales: {
-                x: {
-                  type: state.useLog ? 'logarithmic' : 'linear',
-                  title: { display: true, text: xField === 'cost_per_task_usd' ? 'Cost / Task ($)' : xField, color: '#93a4bf', font: { size: 10 } },
-                  ticks: { color: '#93a4bf', font: { size: 10 } },
-                  grid: { color: 'rgba(148,163,184,0.1)' },
-                },
-                y: {
-                  title: { display: true, text: yField === 'aa_index' ? 'AA Index' : yField, color: '#93a4bf', font: { size: 10 } },
-                  ticks: { color: '#93a4bf', font: { size: 10 } },
-                  grid: { color: 'rgba(148,163,184,0.1)' },
-                },
+                x: axisOpts({ type: state.useLog ? 'logarithmic' : 'linear', title: xField === 'cost_per_task_usd' ? 'Cost / Task ($)' : xField }),
+                y: axisOpts({ title: yField === 'aa_index' ? 'AA Index' : yField }),
               },
               plugins: {
-                legend: { display: showLegend, labels: { color: '#e8eef8', boxWidth: 10, font: { size: 10 } } },
+                legend: legendOpts(showLegend && groups.size <= 24),
                 tooltip: {
                   callbacks: {
                     label: (c) => {
@@ -993,221 +1395,183 @@
 
         if (tab === 'effort') {
           const effSeq = ['non-reasoning', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
-          const byModel = {};
+          const byModel = new Map();
           for (const v of list) {
             if (!effSeq.includes(v.effort)) continue;
-            (byModel[v.model_id] ||= { name: v.name, map: {} }).map[v.effort] = v.aa_index;
+            if (!byModel.has(v.model_id)) byModel.set(v.model_id, { name: v.name, sample: v, map: {} });
+            byModel.get(v.model_id).map[v.effort] = v.aa_index;
           }
-          const multi = Object.values(byModel).filter(m => Object.keys(m.map).length >= 2).slice(0, 10);
+          const multi = [...byModel.values()].filter(m => Object.keys(m.map).length >= 2).slice(0, 10);
+          const famSeen = new Map();
           state.chart = new Chart(ctx, {
             type: 'line',
             data: {
               labels: effSeq.map(fmtEffort),
-              datasets: multi.map((m, idx) => ({
-                label: m.name,
-                data: effSeq.map(e => m.map[e] ?? null),
-                spanGaps: true,
-                borderColor: `hsl(${(idx * 47) % 360}, 78%, 62%)`,
-                backgroundColor: `hsl(${(idx * 47) % 360}, 78%, 62%)`,
-                tension: 0.2,
-              })),
+              datasets: multi.map(m => {
+                const c = colorFor(m.sample);
+                const n = famSeen.get(c) || 0;
+                famSeen.set(c, n + 1);
+                return {
+                  label: m.name, data: effSeq.map(e => m.map[e] ?? null), spanGaps: true,
+                  borderColor: c, backgroundColor: c, tension: 0.2,
+                  borderDash: n ? [6, 3 + n] : undefined, // siblings of one family stay distinguishable
+                };
+              }),
             },
             options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              scales: {
-                x: { ticks: { color: '#93a4bf', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
-                y: { ticks: { color: '#93a4bf', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
-              },
-              plugins: { legend: { display: showLegend, labels: { color: '#e8eef8', boxWidth: 10, font: { size: 10 } } } },
+              responsive: true, maintainAspectRatio: false,
+              scales: { x: axisOpts(), y: axisOpts({ title: 'AA Index' }) },
+              plugins: { legend: legendOpts(showLegend) },
             },
           });
           return;
         }
 
-        if (tab === 'delta') {
-          const rows = list.filter(v => v.intel_pct != null && v.cost_pct != null).slice(0, 14);
-          state.chart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-              labels: rows.map(v => v.display_label),
-              datasets: [
-                { label: '% Intel', data: rows.map(v => Number(v.intel_pct.toFixed(1))), backgroundColor: '#34d399' },
-                { label: '% Cost', data: rows.map(v => Number(v.cost_pct.toFixed(1))), backgroundColor: '#f59e0b' },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              scales: {
-                x: { ticks: { color: '#93a4bf', font: { size: 9.5 }, maxRotation: 40 }, grid: { color: 'rgba(148,163,184,0.08)' } },
-                y: { ticks: { color: '#93a4bf', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
-              },
-              plugins: { legend: { labels: { color: '#e8eef8', boxWidth: 10, font: { size: 10 } } } },
-            },
-          });
-          return;
-        }
-
-        if (tab === 'tokens') {
-          const rows = list.slice(0, 14);
-          state.chart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-              labels: rows.map(v => v.display_label),
-              datasets: [
+        if (tab === 'delta' || tab === 'tokens') {
+          const rows = tab === 'delta' ? list.filter(v => v.intel_pct != null && v.cost_pct != null).slice(0, 14) : list.slice(0, 14);
+          const datasets = tab === 'delta'
+            ? [
+                { label: '% Intel', data: rows.map(v => Number(v.intel_pct.toFixed(1))), backgroundColor: ct.emerald },
+                { label: '% Cost', data: rows.map(v => Number(v.cost_pct.toFixed(1))), backgroundColor: amber },
+              ]
+            : [
                 { label: 'In', data: rows.map(v => v.price_in_1m), backgroundColor: '#38bdf8' },
                 { label: 'Out', data: rows.map(v => v.price_out_1m), backgroundColor: '#a78bfa' },
                 { label: 'CR', data: rows.map(v => v.cache_read_1m), backgroundColor: '#34d399' },
                 { label: 'CW', data: rows.map(v => v.cache_write_1m), backgroundColor: '#fbbf24' },
                 { label: 'Blend', data: rows.map(v => Number(v.blended_price_per_m.toFixed(2))), backgroundColor: '#fb7185' },
-              ],
-            },
+              ];
+          state.chart = new Chart(ctx, {
+            type: 'bar',
+            data: { labels: rows.map(v => v.display_label), datasets },
             options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              scales: {
-                x: { ticks: { color: '#93a4bf', font: { size: 9.5 }, maxRotation: 40 }, grid: { color: 'rgba(148,163,184,0.08)' } },
-                y: { ticks: { color: '#93a4bf', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
-              },
-              plugins: { legend: { labels: { color: '#e8eef8', boxWidth: 10, font: { size: 10 } } } },
+              responsive: true, maintainAspectRatio: false,
+              scales: { x: axisOpts({ ticks: familyTicks(rows) }), y: axisOpts({ title: tab === 'tokens' ? '$ / 1M tokens' : '% vs base' }) },
+              plugins: { legend: legendOpts(true) },
             },
           });
           return;
         }
 
-        const metric = document.getElementById('barMetricSelect').value;
+        const metric = $('barMetricSelect').value;
+        const metricLabel = $('barMetricSelect').selectedOptions[0].textContent;
         const rows = list.filter(v => v[metric] != null).slice(0, 18);
         state.chart = new Chart(ctx, {
           type: 'bar',
           data: {
             labels: rows.map(v => v.display_label),
-            datasets: [{ label: metric, data: rows.map(v => v[metric]), backgroundColor: rows.map(v => pColor(v.provider)) }],
+            datasets: [{ label: metricLabel, data: rows.map(v => v[metric]), backgroundColor: rows.map(colorFor), borderRadius: 3 }],
           },
           options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-              x: { ticks: { color: '#93a4bf', font: { size: 9.5 }, maxRotation: 40 }, grid: { color: 'rgba(148,163,184,0.08)' } },
-              y: { ticks: { color: '#93a4bf', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            responsive: true, maintainAspectRatio: false,
+            scales: { x: axisOpts({ ticks: familyTicks(rows) }), y: axisOpts({ title: metricLabel }) },
+            plugins: {
+              // Single dataset: the default legend click would hide every bar, so make it a no-op key.
+              legend: { ...legendOpts(showLegend, { generateLabels: () => familyLegend(rows) }), onClick: () => {} },
             },
-            plugins: { legend: { display: false } },
           },
         });
       }
 
       function syncTabsUi() {
         document.querySelectorAll('#chartTabs [data-tab]').forEach(b => {
-          const act = b.dataset.tab === state.activeTab;
-          b.classList.toggle('active', act);
-          b.setAttribute('aria-selected', act ? 'true' : 'false');
+          b.setAttribute('aria-pressed', b.dataset.tab === state.activeTab ? 'true' : 'false');
         });
-        document.getElementById('barMetricSelect').classList.toggle('hidden', state.activeTab !== 'bar');
-        document.getElementById('xAxisSelect').classList.toggle('hidden', state.activeTab !== 'ratios');
-        document.getElementById('yAxisSelect').classList.toggle('hidden', state.activeTab !== 'ratios');
-        document.getElementById('btnLogScale').classList.toggle('hidden', !(state.activeTab === 'pareto' || state.activeTab === 'ratios'));
+        const t = state.activeTab;
+        $('barMetricSelect').classList.toggle('hidden', t !== 'bar');
+        $('xAxisSelect').classList.toggle('hidden', t !== 'ratios');
+        $('yAxisSelect').classList.toggle('hidden', t !== 'ratios');
+        $('btnLogScale').classList.toggle('hidden', !(t === 'pareto' || t === 'ratios'));
+        $('colorBySelect').classList.toggle('hidden', !(t === 'pareto' || t === 'ratios' || t === 'bar' || t === 'effort'));
       }
 
+      // ---------- wiring ----------
       ['searchInput', 'providerSelect', 'minIntelInput', 'maxCostInput', 'wIn', 'wOut', 'wCr', 'wCw'].forEach(id => {
-        document.getElementById(id).addEventListener('input', recomputeAndRender);
+        $(id).addEventListener('input', recomputeAndRender);
       });
-      document.getElementById('advFilters').addEventListener('toggle', e => e.currentTarget.setAttribute('data-user-toggled', '1'));
-      document.getElementById('baseSelect').addEventListener('change', e => { state.baseKey = e.target.value; recomputeAndRender(); });
-      document.getElementById('barMetricSelect').addEventListener('change', () => renderChart(state.rawVariants.find(v => v.key === state.baseKey), state.filtered));
-      document.getElementById('xAxisSelect').addEventListener('change', () => renderChart(state.rawVariants.find(v => v.key === state.baseKey), state.filtered));
-      document.getElementById('yAxisSelect').addEventListener('change', () => renderChart(state.rawVariants.find(v => v.key === state.baseKey), state.filtered));
+      $('advFilters').addEventListener('toggle', e => e.currentTarget.setAttribute('data-user-toggled', '1'));
+      $('baseSelect').addEventListener('change', e => { state.baseKey = e.target.value; recomputeAndRender(); });
+      ['barMetricSelect', 'xAxisSelect', 'yAxisSelect'].forEach(id => $(id).addEventListener('change', rerenderChart));
+      $('colorBySelect').value = state.colorBy;
+      $('colorBySelect').addEventListener('change', e => { state.colorBy = e.target.value; save('lx.colorBy', state.colorBy); rerenderChart(); });
 
-      document.getElementById('btnParetoOnly').addEventListener('click', e => {
-        state.paretoOnly = !state.paretoOnly;
-        e.currentTarget.classList.toggle('active', state.paretoOnly);
-        recomputeAndRender();
-      });
-      document.getElementById('btnConcreteOnly').addEventListener('click', e => {
-        state.concreteOnly = !state.concreteOnly;
-        e.currentTarget.classList.toggle('active', state.concreteOnly);
-        recomputeAndRender();
-      });
-      document.getElementById('btnLogScale').addEventListener('click', e => {
-        state.useLog = !state.useLog;
-        e.currentTarget.classList.toggle('active', state.useLog);
-        recomputeAndRender();
-      });
-      document.getElementById('btnToggleCols').addEventListener('click', () => {
-        state.userToggledCols = true;
-        state.compactCols = !state.compactCols;
-        applyResponsiveDefaults();
+      function wireToggle(id, key) {
+        $(id).addEventListener('click', e => {
+          state[key] = !state[key];
+          e.currentTarget.setAttribute('aria-pressed', state[key] ? 'true' : 'false');
+          recomputeAndRender();
+        });
+      }
+      wireToggle('btnParetoOnly', 'paretoOnly');
+      wireToggle('btnConcreteOnly', 'concreteOnly');
+      wireToggle('btnLogScale', 'useLog');
+
+      $('btnColsCompact').addEventListener('click', () => setHiddenCols(new Set(COLS.filter(c => c.extra).map(c => c.id))));
+      $('btnColsAll').addEventListener('click', () => setHiddenCols(new Set()));
+      $('modelsSearch').addEventListener('input', renderModelsList);
+      $('btnModelsShowAll').addEventListener('click', () => { state.hiddenItems.clear(); persistHidden(); renderModelsList(); recomputeAndRender(); announce('All models shown'); });
+      $('btnModelsHideMatches').addEventListener('click', () => {
+        if (!$('modelsSearch').value.trim()) { announce('Type a search first'); $('modelsSearch').focus(); return; }
+        modelIndex().filter(modelMatches).forEach(m => state.hiddenItems.add('m:' + m.id));
+        persistHidden(); renderModelsList(); recomputeAndRender();
       });
 
-      document.getElementById('btnRefreshLive').addEventListener('click', async e => {
+      $('btnRefreshLive').addEventListener('click', async e => {
         const btn = e.currentTarget;
         btn.disabled = true;
-        btn.textContent = 'Syncing...';
+        btn.textContent = 'Syncing…';
+        let ok = false;
         try {
           for (const ep of ['/api/refresh', '/api/ai/refresh']) {
             try {
               const r = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-              if (r.ok) { await loadData(true); break; }
+              if (r.ok) { await loadData(true); ok = true; break; }
             } catch (_) {}
           }
         } finally {
           btn.disabled = false;
           btn.textContent = '↻ Sync';
         }
+        if (ok) { showNotice(''); announce('Live data synced'); }
+        else showNotice('Sync failed: the refresh endpoint did not respond. Check that Python and Database Manager are available, then try again.', { error: true, actionLabel: 'Retry', onAction: () => $('btnRefreshLive').click() });
       });
 
       document.querySelectorAll('#chartTabs [data-tab]').forEach(b => {
         b.addEventListener('click', () => {
           state.activeTab = b.dataset.tab;
           syncTabsUi();
-          renderChart(state.rawVariants.find(v => v.key === state.baseKey), state.filtered);
+          rerenderChart();
         });
       });
 
-      document.querySelectorAll('th[data-sort]').forEach(th => {
-        th.addEventListener('click', () => {
-          const col = th.dataset.sort;
-          if (state.sortCol === col) state.sortAsc = !state.sortAsc;
-          else { state.sortCol = col; state.sortAsc = ['cost_per_task_usd', 'time_per_task_s', 'blended_price_per_m', 'price_to_intel'].includes(col); }
-          recomputeAndRender();
-        });
-      });
-
-      const modal = document.getElementById('addVariantModal');
-      document.getElementById('btnOpenAddModal').addEventListener('click', () => modal.showModal());
-      document.getElementById('btnCancelModal').addEventListener('click', () => modal.close());
-      document.getElementById('btnSaveModal').addEventListener('click', () => {
-        const name = document.getElementById('mName').value.trim() || 'Custom Model';
-        const prov = document.getElementById('mProvider').value.trim() || 'Custom';
-        const eff = normEffort(document.getElementById('mEffort').value);
+      const modal = $('addVariantModal');
+      $('btnOpenAddModal').addEventListener('click', () => modal.showModal());
+      $('btnCancelModal').addEventListener('click', () => modal.close());
+      $('btnSaveModal').addEventListener('click', () => {
+        const name = $('mName').value.trim() || 'Custom Model';
+        const prov = $('mProvider').value.trim() || 'Custom';
+        const eff = normEffort($('mEffort').value);
         const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         const key = `${prov.toLowerCase()}/${slug}:${eff}`;
+        const num = (id) => parseFloat($(id).value) || 0;
         const rec = {
-          key,
-          model_id: `${prov.toLowerCase()}/${slug}`,
-          name,
-          display_label: `${name} (${fmtEffort(eff)})`,
-          provider: prov,
-          effort: eff,
-          effort_label: fmtEffort(eff),
-          is_concrete: true,
-          aa_index: parseFloat(document.getElementById('mIntel').value) || 0,
-          cost_per_task_usd: parseFloat(document.getElementById('mCostTask').value) || 0,
-          time_per_task_s: parseFloat(document.getElementById('mTimeTask').value) || 0,
-          speed_tok_s: parseFloat(document.getElementById('mSpeed').value) || 0,
-          price_in_1m: parseFloat(document.getElementById('mIn').value) || 0,
-          price_out_1m: parseFloat(document.getElementById('mOut').value) || 0,
-          cache_read_1m: parseFloat(document.getElementById('mCr').value) || 0,
-          cache_write_1m: parseFloat(document.getElementById('mCw').value) || 0,
+          key, model_id: `${prov.toLowerCase()}/${slug}`, name,
+          display_label: `${name} (${fmtEffort(eff)})`, provider: prov, family: familyOf(name),
+          effort: eff, effort_label: fmtEffort(eff), is_concrete: true,
+          aa_index: num('mIntel'), cost_per_task_usd: num('mCostTask'), time_per_task_s: num('mTimeTask'), speed_tok_s: num('mSpeed'),
+          price_in_1m: num('mIn'), price_out_1m: num('mOut'), cache_read_1m: num('mCr'), cache_write_1m: num('mCw'),
           blended_price_per_m: 0,
         };
         const idx = state.rawVariants.findIndex(v => v.key === key);
         if (idx >= 0) state.rawVariants[idx] = rec; else state.rawVariants.unshift(rec);
         modal.close();
+        buildFamilyPalette();
+        renderModelsList();
         populateSelectors();
         recomputeAndRender();
       });
 
-      document.getElementById('btnExportJson').addEventListener('click', () => {
+      $('btnExportJson').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify({ base_key: state.baseKey, variants: state.filtered }, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -1216,7 +1580,9 @@
         URL.revokeObjectURL(a.href);
       });
 
-      window.addEventListener('resize', applyResponsiveDefaults);
+      let resizeT = null;
+      window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(applyResponsiveDefaults, 120); });
+      applyTheme();
       loadData();
     })();
   </script>
