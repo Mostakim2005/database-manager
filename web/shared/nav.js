@@ -42,7 +42,15 @@
       ".dbm-nav-link:hover{border-color:#58a6ff;color:#58a6ff;background:#1c232e;}",
       ".dbm-nav-link.home{border-color:rgba(63,185,80,0.45);color:#7ee787;}",
       ".dbm-nav-link.active{background:rgba(88,166,255,0.16);border-color:#58a6ff;color:#58a6ff;}",
-      ".dbm-nav-sep{color:#484f58;margin:0 2px;}"
+      ".dbm-nav-sep{color:#484f58;margin:0 2px;}",
+      "@media (max-width:720px){",
+      ".dbm-shared-nav{margin:0 0 12px;padding:6px 10px;border:1px solid #30363d;border-radius:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;box-sizing:border-box;max-width:100%;gap:6px;}",
+      ".dbm-shared-nav.flush{margin:0;border-radius:0;border-left:0;border-right:0;border-top:0;}",
+      ".dbm-shared-nav::-webkit-scrollbar{display:none;}",
+      ".dbm-nav-left,.dbm-nav-pills{flex-wrap:nowrap;flex-shrink:0;gap:5px;}",
+      ".dbm-nav-link{padding:5px 9px;font-size:12px;min-height:32px;flex-shrink:0;-webkit-tap-highlight-color:transparent;}",
+      ".dbm-nav-sep{display:none;}",
+      "}"
     ].join("");
     document.head.appendChild(style);
   }

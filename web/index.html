@@ -266,6 +266,42 @@
     iframe.active { display: block; }
 
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (max-width: 720px) {
+      body { height: 100dvh; }
+      header { padding: 6px 10px; gap: 5px; }
+      .brand { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .brand h1 { font-size: 14px; line-height: 1.2; }
+      .brand-sub, .group-tag { display: none; }
+      .nav-tabs, .quick-links {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        gap: 5px;
+      }
+      .nav-tabs::-webkit-scrollbar, .quick-links::-webkit-scrollbar, .stats-strip::-webkit-scrollbar { display: none; }
+      .tab-btn, .quick-links > * {
+        flex-shrink: 0;
+        white-space: nowrap;
+        padding: 4px 9px;
+        font-size: 11.5px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .stats-strip {
+        padding: 4px 10px;
+        gap: 10px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        font-size: 11px;
+      }
+      .stats-strip > * { flex-shrink: 0; white-space: nowrap; }
+      .home-wrap { padding: 14px 12px 32px; }
+      .ai-ask-row input { min-width: 0; width: 100%; }
+      .domain-grid { grid-template-columns: minmax(0, 1fr); }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }

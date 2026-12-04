@@ -198,6 +198,18 @@
     .compat-line { margin-top: 4px; color: var(--text-muted); }
 
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (max-width: 720px) {
+      body { padding: 12px 12px 32px; overflow-x: hidden; }
+      header { margin-bottom: 12px; padding-bottom: 10px; gap: 8px; }
+      h1 { font-size: 18px; }
+      .actions, .subtabs { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; }
+      .actions::-webkit-scrollbar, .subtabs::-webkit-scrollbar { display: none; }
+      .actions .btn, .subtab-btn { flex-shrink: 0; white-space: nowrap; }
+      .card { padding: 12px; min-width: 0; max-width: 100%; }
+      .controls > div { min-width: 0; flex: 1 1 100%; }
+      .compat-grid { grid-template-columns: minmax(0, 1fr); }
+      .spec-item { flex-wrap: wrap; gap: 4px; }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
