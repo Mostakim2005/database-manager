@@ -86,12 +86,42 @@ def discover_default_roots() -> list[Path]:
     return candidates
 
 
+def validate_local_roots(roots: list[str | Path]) -> tuple[list[str], list[str]]:
+    """Validate local workspace scan roots; reject missing paths and filesystem drive roots."""
+    valid: list[str] = []
+    invalid: list[str] = []
+    seen: set[str] = set()
+    for raw in roots:
+        text = str(raw or "").strip()
+        if not text:
+            continue
+        try:
+            p = Path(text).expanduser()
+            if not p.is_dir():
+                invalid.append(f"{text} (not an existing directory)")
+                continue
+            resolved = p.resolve()
+            # Reject filesystem roots like C:\ or / to avoid full-drive scans
+            if len(resolved.parts) <= 1:
+                invalid.append(f"{text} (filesystem root not allowed)")
+                continue
+            norm = str(resolved)
+            if norm.lower() not in seen:
+                seen.add(norm.lower())
+                valid.append(norm)
+        except OSError:
+            invalid.append(f"{text} (invalid path)")
+    return valid, invalid
+
+
 def save_local_roots(roots: list[str | Path], target_path: Path | None = None) -> list[str]:
-    """Persist custom local workspace scan roots cleanly in UTF-8 without BOM."""
+    """Persist custom local workspace scan roots atomically in UTF-8 without BOM."""
     dest = target_path or LOCAL_ROOTS_FILE
     dest.parent.mkdir(parents=True, exist_ok=True)
     cleaned = [str(Path(r)) for r in roots if str(r).strip()]
-    dest.write_text(json.dumps(cleaned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp = dest.with_suffix(dest.suffix + ".tmp")
+    tmp.write_text(json.dumps(cleaned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(dest)
     return cleaned
 
 
@@ -115,8 +145,18 @@ def _run_git(cwd: Path, args: list[str], timeout: int = _GIT_TIMEOUT_SECONDS) ->
 
 
 def _inspect_git_repo(repo_dir: Path) -> dict[str, Any]:
-    """Gather branch, remote, dirty status, ahead/behind counts, and HEAD commit."""
-    _, origin_url = _run_git(repo_dir, ["remote", "get-url", "origin"])
+    """Gather branch, remote, dirty status, ahead/behind counts, HEAD commit, and local tags."""
+    remote_name = "origin"
+    rc_rem, origin_url = _run_git(repo_dir, ["remote", "get-url", "origin"])
+    if rc_rem != 0 or not origin_url:
+        rc_list, rem_list = _run_git(repo_dir, ["remote"])
+        if rc_list == 0 and rem_list:
+            first_remote = rem_list.splitlines()[0].strip()
+            if first_remote:
+                _, alt_url = _run_git(repo_dir, ["remote", "get-url", first_remote])
+                if alt_url:
+                    origin_url = alt_url
+                    remote_name = first_remote
     _, branch = _run_git(repo_dir, ["rev-parse", "--abbrev-ref", "HEAD"])
     rc_status, status_out = _run_git(repo_dir, ["status", "--porcelain"])
     dirty_lines = [ln for ln in status_out.splitlines() if ln.strip()] if rc_status == 0 else []
@@ -141,9 +181,27 @@ def _inspect_git_repo(repo_dir: Path) -> dict[str, Any]:
         if len(chunks) == 3:
             head_sha, head_date, head_message = chunks[0][:7], chunks[1], chunks[2]
 
+    local_tags: list[dict[str, str]] = []
+    rc_tags, tags_out = _run_git(
+        repo_dir,
+        ["tag", "--sort=-creatordate", "--format=%(refname:short)|%(creatordate:iso-strict)|%(subject)"],
+    )
+    if rc_tags == 0 and tags_out:
+        for line in tags_out.splitlines()[:5]:
+            parts = line.split("|", 2)
+            if parts and parts[0].strip():
+                local_tags.append(
+                    {
+                        "name": parts[0].strip(),
+                        "date": parts[1].strip() if len(parts) > 1 else "",
+                        "message": parts[2].strip() if len(parts) > 2 else "",
+                    }
+                )
+
     return {
         "folder_name": repo_dir.name,
         "local_path": str(repo_dir),
+        "remote_name": remote_name if origin_url else "",
         "origin_url": origin_url,
         "github_slug": normalize_github_slug(origin_url),
         "branch": branch or "HEAD",
@@ -155,6 +213,8 @@ def _inspect_git_repo(repo_dir: Path) -> dict[str, Any]:
         "head_sha": head_sha,
         "head_date": head_date,
         "head_message": head_message,
+        "local_tags": local_tags,
+        "latest_local_tag": local_tags[0]["name"] if local_tags else None,
     }
 
 

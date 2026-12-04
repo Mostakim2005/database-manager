@@ -12,9 +12,11 @@ Zero third-party dependencies (Python 3.10+ Standard Library only).
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import datetime
 import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -33,9 +35,16 @@ SYNC_STATE_FILE = GITHUB_DATA_DIR / "sync_state.json"
 _SCAN_LOCK = threading.Lock()
 _PROGRESS_LOCK = threading.Lock()
 _CANCEL_EVENT = threading.Event()
+_GH_TLS = threading.local()
 _GH_TIMEOUT_SECONDS = 15
 _PUSH_COMMIT_ANOMALY_GAP_DAYS = 14.0
 _CACHE_STALE_HOURS = 24.0
+_GH_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_FATAL_GH_ERRORS = {"rate_limited", "auth_required", "cli_missing"}
+
+
+class _GhApiAbortError(RuntimeError):
+    """Raised when GitHub API returns a fatal error (rate limit, auth, missing CLI)."""
 
 _REFRESH_STATUS: dict[str, Any] = {
     "running": False,
@@ -105,14 +114,19 @@ def load_sync_state(sync_state_path: Path | None = None) -> dict[str, Any]:
         return {}
 
 
+def _atomic_write_text(path: Path, content: str) -> Path:
+    """Persist text atomically in UTF-8 without BOM via temp-file replace."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(content, encoding="utf-8")
+    tmp.replace(path)
+    return path
+
+
 def save_sync_state(state: dict[str, Any], sync_state_path: Path | None = None) -> Path:
     """Persist sync metadata atomically in UTF-8 without BOM."""
     path = sync_state_path or SYNC_STATE_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(path)
-    return path
+    return _atomic_write_text(path, json.dumps(state, indent=2, ensure_ascii=False) + "\n")
 
 
 def _parse_iso_datetime(value: str | None) -> datetime.datetime | None:
@@ -128,8 +142,25 @@ def _parse_iso_datetime(value: str | None) -> datetime.datetime | None:
         return None
 
 
+def get_last_gh_error() -> str | None:
+    """Return the thread-local error kind from the most recent `run_gh_api` call."""
+    return getattr(_GH_TLS, "last_error", None)
+
+
+def _classify_gh_stderr(stderr: str) -> str:
+    low = (stderr or "").lower()
+    if "rate limit" in low or "403" in low or "429" in low or "secondary rate" in low:
+        return "rate_limited"
+    if "401" in low or "gh auth login" in low or "not logged into" in low or "authentication" in low:
+        return "auth_required"
+    if "404" in low or "not found" in low:
+        return "not_found"
+    return "http_error"
+
+
 def run_gh_api(endpoint: str, timeout: int = _GH_TIMEOUT_SECONDS) -> Any:
     """Run a `gh api` command safely with timeout & non-interactive prompts."""
+    _GH_TLS.last_error = None
     cmd = ["gh", "api", endpoint]
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GH_PROMPT_DISABLED": "1"}
     try:
@@ -143,7 +174,17 @@ def run_gh_api(endpoint: str, timeout: int = _GH_TIMEOUT_SECONDS) -> Any:
             env=env,
         )
         return json.loads(res.stdout)
-    except (FileNotFoundError, subprocess.TimeoutExpired, subprocess.CalledProcessError, json.JSONDecodeError, OSError):
+    except FileNotFoundError:
+        _GH_TLS.last_error = "cli_missing"
+        return None
+    except subprocess.TimeoutExpired:
+        _GH_TLS.last_error = "timeout"
+        return None
+    except subprocess.CalledProcessError as exc:
+        _GH_TLS.last_error = _classify_gh_stderr(exc.stderr or "")
+        return None
+    except (json.JSONDecodeError, OSError):
+        _GH_TLS.last_error = "invalid_response"
         return None
 
 
@@ -195,6 +236,8 @@ def get_cache_metadata(
     return {
         "cache_source": source,
         "last_refreshed_at": refreshed_iso,
+        "last_single_repo_refresh_at": sync_state.get("last_single_repo_refresh_at"),
+        "last_single_repo": sync_state.get("last_single_repo"),
         "cache_age_hours": age_hours,
         "is_cache_stale": is_stale,
     }
@@ -209,12 +252,10 @@ def write_public_snapshot(
     repos: list[dict[str, Any]],
     public_cache_path: Path | None = None,
 ) -> Path:
-    """Persist redacted public-only repositories to `repos_public.json`."""
+    """Persist redacted public-only repositories atomically to `repos_public.json`."""
     dest = public_cache_path or PUBLIC_CACHE_FILE
-    dest.parent.mkdir(parents=True, exist_ok=True)
     pub = redact_public_repos(repos)
-    dest.write_text(json.dumps(pub, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return dest
+    return _atomic_write_text(dest, json.dumps(pub, indent=2, ensure_ascii=False) + "\n")
 
 
 def _extract_commit_summary(commit_obj: dict[str, Any], include_full_sha: bool = False) -> dict[str, Any]:
@@ -259,7 +300,9 @@ def _scan_single_repo_details(r: dict[str, Any]) -> dict[str, Any]:
         "parent": None,
         "upstream_comparison": None,
         "latest_release": None,
+        "recent_releases": [],
         "latest_tag": None,
+        "recent_tags": [],
         "latest_run": None,
         "recent_commits": [],
         "commits_since_last_build": [],
@@ -293,25 +336,54 @@ def _scan_single_repo_details(r: dict[str, Any]) -> dict[str, Any]:
                         "html_url": comp.get("html_url"),
                     }
 
-    releases = run_gh_api(f"repos/{full_name}/releases?per_page=1")
+    releases = run_gh_api(f"repos/{full_name}/releases?per_page=5")
+    if releases is None and get_last_gh_error() in _FATAL_GH_ERRORS:
+        raise _GhApiAbortError(f"GitHub API error ({get_last_gh_error()}) while fetching releases for {full_name}")
     if isinstance(releases, list) and len(releases) > 0:
-        rel = releases[0]
-        repo_data["latest_release"] = {
-            "name": rel.get("name"),
-            "tag_name": rel.get("tag_name"),
-            "published_at": rel.get("published_at"),
-            "html_url": rel.get("html_url"),
-        }
+        parsed_releases = [
+            {
+                "name": rel.get("name"),
+                "tag_name": rel.get("tag_name"),
+                "published_at": rel.get("published_at"),
+                "prerelease": bool(rel.get("prerelease")),
+                "draft": bool(rel.get("draft")),
+                "html_url": rel.get("html_url"),
+            }
+            for rel in releases[:5]
+            if isinstance(rel, dict)
+        ]
+        if parsed_releases:
+            repo_data["recent_releases"] = parsed_releases
+            repo_data["latest_release"] = {
+                "name": parsed_releases[0].get("name"),
+                "tag_name": parsed_releases[0].get("tag_name"),
+                "published_at": parsed_releases[0].get("published_at"),
+                "html_url": parsed_releases[0].get("html_url"),
+            }
 
-    tags = run_gh_api(f"repos/{full_name}/tags?per_page=1")
+    tags = run_gh_api(f"repos/{full_name}/tags?per_page=10")
+    if tags is None and get_last_gh_error() in _FATAL_GH_ERRORS:
+        raise _GhApiAbortError(f"GitHub API error ({get_last_gh_error()}) while fetching tags for {full_name}")
     if isinstance(tags, list) and len(tags) > 0:
-        t = tags[0]
-        repo_data["latest_tag"] = {
-            "name": t.get("name"),
-            "commit_sha": (t.get("commit") or {}).get("sha"),
-        }
+        parsed_tags = [
+            {
+                "name": t.get("name"),
+                "commit_sha": (t.get("commit") or {}).get("sha"),
+                "short_sha": str((t.get("commit") or {}).get("sha") or "")[:7],
+            }
+            for t in tags[:10]
+            if isinstance(t, dict)
+        ]
+        if parsed_tags:
+            repo_data["recent_tags"] = parsed_tags
+            repo_data["latest_tag"] = {
+                "name": parsed_tags[0].get("name"),
+                "commit_sha": parsed_tags[0].get("commit_sha"),
+            }
 
     runs = run_gh_api(f"repos/{full_name}/actions/runs?per_page=5")
+    if runs is None and get_last_gh_error() in _FATAL_GH_ERRORS:
+        raise _GhApiAbortError(f"GitHub API error ({get_last_gh_error()}) while fetching runs for {full_name}")
     if isinstance(runs, dict) and isinstance(runs.get("workflow_runs"), list) and len(runs["workflow_runs"]) > 0:
         latest_run = runs["workflow_runs"][0]
         repo_data["latest_run"] = {
@@ -328,6 +400,8 @@ def _scan_single_repo_details(r: dict[str, Any]) -> dict[str, Any]:
         }
 
     commits = run_gh_api(f"repos/{full_name}/commits?sha={default_branch}&per_page=20")
+    if commits is None and get_last_gh_error() in _FATAL_GH_ERRORS:
+        raise _GhApiAbortError(f"GitHub API error ({get_last_gh_error()}) while fetching commits for {full_name}")
     if isinstance(commits, list):
         parsed_commits = [_extract_commit_summary(c, include_full_sha=True) for c in commits]
         repo_data["recent_commits"] = parsed_commits
@@ -374,8 +448,11 @@ def _fetch_all_owner_repos(
     for page in range(1, 6):
         batch = run_gh_api(f"user/repos?per_page=100&page={page}&affiliation=owner&sort=pushed&direction=desc")
         if not isinstance(batch, list):
+            err = get_last_gh_error()
             if page == 1:
                 return []
+            if err in (*_FATAL_GH_ERRORS, "timeout", "http_error", "invalid_response"):
+                raise _GhApiAbortError(f"Pagination aborted on page {page} ({err or 'api_error'}); kept previous cache.")
             break
         collected.extend(batch)
         if progress_cb:
@@ -386,13 +463,7 @@ def _fetch_all_owner_repos(
 
 
 def _write_live_cache(results: list[dict[str, Any]], live_cache_path: Path) -> None:
-    try:
-        live_cache_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = live_cache_path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        tmp.replace(live_cache_path)
-    except OSError:
-        pass
+    _atomic_write_text(live_cache_path, json.dumps(results, indent=2, ensure_ascii=False) + "\n")
 
 
 def _update_sync_state_from_scan(
@@ -427,30 +498,68 @@ def _scan_repositories_unlocked(
 ) -> list[dict[str, Any]]:
     if progress_cb:
         progress_cb("listing", 0, 0, "", "Querying GitHub repository list via gh api...")
-    repos = _fetch_all_owner_repos(progress_cb=progress_cb)
+    try:
+        repos = _fetch_all_owner_repos(progress_cb=progress_cb)
+    except _GhApiAbortError as exc:
+        cached = get_cached_repos(live_cache_path=live_cache_path, public_cache_path=public_cache_path)
+        if progress_cb:
+            progress_cb("error", 0, 0, "", str(exc))
+        return cached
     if not repos:
         cached = get_cached_repos(live_cache_path=live_cache_path, public_cache_path=public_cache_path)
         if progress_cb:
-            progress_cb("error", 0, 0, "", "GitHub CLI unavailable or returned 0 repos; kept cached snapshot.")
+            err = get_last_gh_error()
+            msg = f"GitHub API error ({err}); kept cached snapshot." if err else "GitHub CLI unavailable or returned 0 repos; kept cached snapshot."
+            progress_cb("error", 0, 0, "", msg)
         return cached
 
     total = len(repos)
-    results: list[dict[str, Any]] = []
-    for idx, r in enumerate(repos, start=1):
-        if cancel_event and cancel_event.is_set():
+    ordered_results: list[dict[str, Any] | None] = [None] * total
+    completed_count = 0
+    abort_error: str | None = None
+
+    with ThreadPoolExecutor(max_workers=4, thread_name_prefix="gh-repo") as pool:
+        future_map: dict[Any, tuple[int, dict[str, Any]]] = {}
+        for idx, r in enumerate(repos):
+            if cancel_event and cancel_event.is_set():
+                if progress_cb:
+                    progress_cb("cancelled", completed_count, total, r.get("name", ""), "Scan cancelled; kept previous cache.")
+                return get_cached_repos(live_cache_path=live_cache_path, public_cache_path=public_cache_path)
+            fut = pool.submit(_scan_single_repo_details, r)
+            future_map[fut] = (idx, r)
+
+        for fut in as_completed(future_map):
+            idx, r = future_map[fut]
+            if cancel_event and cancel_event.is_set():
+                if progress_cb:
+                    progress_cb("cancelled", completed_count, total, r.get("name", ""), "Scan cancelled; kept previous cache.")
+                return get_cached_repos(live_cache_path=live_cache_path, public_cache_path=public_cache_path)
+            try:
+                ordered_results[idx] = fut.result()
+            except _GhApiAbortError as exc:
+                abort_error = str(exc)
+                break
+            completed_count += 1
             if progress_cb:
-                progress_cb("cancelled", idx - 1, total, r.get("name", ""), "Scan cancelled; kept previous cache.")
-            return get_cached_repos(live_cache_path=live_cache_path, public_cache_path=public_cache_path)
+                progress_cb(
+                    "scanning_repos",
+                    completed_count,
+                    total,
+                    r.get("full_name") or r.get("name", ""),
+                    f"Scanned {r.get('name', '')} ({completed_count}/{total})",
+                )
+
+    if abort_error:
         if progress_cb:
-            progress_cb("scanning_repos", idx - 1, total, r.get("full_name") or r.get("name", ""), f"Scanning {r.get('name', '')} ({idx}/{total})...")
-        results.append(_scan_single_repo_details(r))
-        if progress_cb:
-            progress_cb("scanning_repos", idx, total, r.get("full_name") or r.get("name", ""), f"Scanned {r.get('name', '')} ({idx}/{total})")
+            progress_cb("error", completed_count, total, "", f"{abort_error} — kept previous cache.")
+        return get_cached_repos(live_cache_path=live_cache_path, public_cache_path=public_cache_path)
 
     if cancel_event and cancel_event.is_set():
         if progress_cb:
-            progress_cb("cancelled", len(results), total, "", "Scan cancelled; kept previous cache.")
+            progress_cb("cancelled", completed_count, total, "", "Scan cancelled; kept previous cache.")
         return get_cached_repos(live_cache_path=live_cache_path, public_cache_path=public_cache_path)
+
+    results = [item for item in ordered_results if item is not None]
 
     if progress_cb:
         progress_cb("saving", total, total, "", "Writing live cache & checking local workspaces...")
@@ -627,8 +736,8 @@ def refresh_single_repository(
 ) -> dict[str, Any]:
     """Refresh one specific repository (`owner/name`) and merge it into `live_cache.json`."""
     target = str(full_name or "").strip().strip("/")
-    if not target or "/" not in target:
-        raise ValueError("Repository full_name (owner/name) is required")
+    if not _GH_SLUG_RE.match(target):
+        raise ValueError("Repository full_name must match 'owner/name' format")
 
     acquired = _SCAN_LOCK.acquire(blocking=False)
     if not acquired:
@@ -639,9 +748,14 @@ def refresh_single_repository(
     try:
         repo_raw = run_gh_api(f"repos/{target}")
         if not isinstance(repo_raw, dict) or not repo_raw.get("full_name"):
+            err = get_last_gh_error()
+            if err in _FATAL_GH_ERRORS:
+                raise RuntimeError(f"GitHub API error ({err}) while refreshing '{target}'")
             raise LookupError(f"Repository '{target}' not found or gh api unavailable")
 
         updated = _scan_single_repo_details(repo_raw)
+        now_iso = _utc_now_iso()
+        updated["refreshed_at"] = now_iso
         existing = get_cached_repos(live_cache_path=live_path, public_cache_path=public_path)
         merged: list[dict[str, Any]] = []
         replaced = False
@@ -657,7 +771,10 @@ def refresh_single_repository(
 
         _write_live_cache(merged, live_path)
         prev = load_sync_state(sync_state_path=sync_state_path)
-        prev["last_refreshed_at"] = _utc_now_iso()
+        if not prev.get("last_refreshed_at"):
+            prev["last_refreshed_at"] = now_iso
+        prev["last_single_repo_refresh_at"] = now_iso
+        prev["last_single_repo"] = updated.get("full_name") or target
         prev["web_total"] = len(merged)
         save_sync_state(prev, sync_state_path=sync_state_path)
         return {
@@ -775,6 +892,8 @@ def triage_repositories(
             "total_unreleased_commits": total_unreleased_commits,
             "cache_source": cache_meta["cache_source"],
             "last_refreshed_at": cache_meta["last_refreshed_at"],
+            "last_single_repo_refresh_at": cache_meta.get("last_single_repo_refresh_at"),
+            "last_single_repo": cache_meta.get("last_single_repo"),
             "cache_age_hours": cache_meta["cache_age_hours"],
             "is_cache_stale": cache_meta["is_cache_stale"],
             "local_sync_counts": local_counts,

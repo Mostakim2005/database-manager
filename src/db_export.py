@@ -901,7 +901,7 @@ def export_github_repos(conn: sqlite3.Connection, source_path: Path | None = Non
     for idx, r in enumerate(repos):
         name = str(r.get("name") or f"repo-{idx}").strip()
         full_name = str(r.get("full_name") or name).strip()
-        repo_id = re.sub(r"[^a-z0-9._-]+", "-", name.lower()).strip("-") or f"repo-{idx}"
+        repo_id = re.sub(r"[^a-z0-9._-]+", "-", full_name.lower()).strip("-") or f"repo-{idx}"
         parent = r.get("parent") if isinstance(r.get("parent"), dict) else {}
         comp = r.get("upstream_comparison") if isinstance(r.get("upstream_comparison"), dict) else {}
         rel = r.get("latest_release") if isinstance(r.get("latest_release"), dict) else {}

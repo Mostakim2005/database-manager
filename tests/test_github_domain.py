@@ -23,7 +23,9 @@ sys.path.insert(0, str(ROOT_DIR / "src"))
 
 import agent_proxy  # noqa: E402
 import catalog_classifier  # noqa: E402
+import db_export  # noqa: E402
 import server  # noqa: E402
+import sqlite3  # noqa: E402
 from github import cli as github_cli  # noqa: E402
 from github import exporter as github_exporter  # noqa: E402
 from github import local_sync as github_local_sync  # noqa: E402
@@ -199,6 +201,10 @@ class TestGitHubDomain(unittest.TestCase):
                 cls = json.loads(resp.read().decode("utf-8"))
                 self.assertGreaterEqual(cls["total"], 35)
 
+            with urllib.request.urlopen(f"{base}/api/github?ci=running", timeout=5) as resp:
+                running_ci = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(all(r.get("latest_run") and (r.get("latest_run") or {}).get("conclusion") is None for r in running_ci))
+
             with urllib.request.urlopen(f"{base}/github/index.html", timeout=5) as resp:
                 html_body = resp.read().decode("utf-8")
                 self.assertEqual(resp.status, 200)
@@ -206,6 +212,20 @@ class TestGitHubDomain(unittest.TestCase):
                 self.assertIn("stale-server-banner", html_body)
                 self.assertIn("renderPrimerList", html_body)
                 self.assertIn("handleQuickResync", html_body)
+                self.assertIn("<dialog id=\"detail-modal\"", html_body)
+                self.assertIn("sort-filter", html_body)
+                self.assertIn("btn-reset-filters", html_body)
+
+            # Reject invalid directory in POST /api/github/local-roots
+            req_bad_root = urllib.request.Request(
+                f"{base}/api/github/local-roots",
+                data=json.dumps({"roots": ["C:\\__nonexistent_db_manager_root__"]}).encode("utf-8"),
+                method="POST",
+                headers={"Origin": base, "Content-Type": "application/json"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx_root:
+                urllib.request.urlopen(req_bad_root, timeout=5)
+            self.assertEqual(ctx_root.exception.code, 400)
 
             # Reject cross-origin POST (CSRF defense)
             for bad_origin in ("https://evil.example", "null"):
@@ -424,6 +444,86 @@ class TestGitHubDomain(unittest.TestCase):
             proxy_srv.server_close()
             api_srv.shutdown()
             api_srv.server_close()
+
+    def test_single_repo_refresh_preserves_global_freshness_and_validates_slug(self) -> None:
+        with self.assertRaises(ValueError):
+            github_scanner.refresh_single_repository("owner/repo/../../users/x")
+        with self.assertRaises(ValueError):
+            github_scanner.refresh_single_repository("owner/repo?foo=bar")
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            live = td_path / "live_cache.json"
+            pub = td_path / "repos_public.json"
+            sync_p = td_path / "sync.json"
+            pub.write_text("[]", encoding="utf-8")
+            live.write_text(json.dumps([{"name": "r1", "full_name": "Mostakim2005/r1"}]), encoding="utf-8")
+            sync_p.write_text(json.dumps({"last_refreshed_at": "2026-11-20T00:00:00Z"}), encoding="utf-8")
+
+            fake_raw = {"name": "r1", "full_name": "Mostakim2005/r1", "owner": {"login": "Mostakim2005"}, "default_branch": "main", "fork": False, "private": False}
+            fake_detail = {"name": "r1", "full_name": "Mostakim2005/r1", "is_fork": False, "is_private": False, "default_branch": "main", "pushed_at": "2026-11-25T10:00:00Z", "recent_commits": [], "recent_tags": [{"name": "v1.0.0", "short_sha": "abc1234"}], "unbuilt_commits_count": 0, "unreleased_commits_count": 0}
+
+            with mock.patch("github.scanner.run_gh_api", return_value=fake_raw), \
+                 mock.patch("github.scanner._scan_single_repo_details", return_value=fake_detail):
+                res = github_scanner.refresh_single_repository("Mostakim2005/r1", live_cache_path=live, public_cache_path=pub, sync_state_path=sync_p)
+                self.assertEqual(res["status"], "ok")
+                self.assertTrue(res["repository"].get("refreshed_at"))
+
+            saved_sync = json.loads(sync_p.read_text(encoding="utf-8"))
+            self.assertEqual(saved_sync["last_refreshed_at"], "2026-11-20T00:00:00Z")
+            self.assertEqual(saved_sync["last_single_repo"], "Mostakim2005/r1")
+            self.assertTrue(saved_sync.get("last_single_repo_refresh_at"))
+
+    def test_rate_limit_abort_preserves_existing_live_cache(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            live = td_path / "live_cache.json"
+            pub = td_path / "repos_public.json"
+            sync_p = td_path / "sync.json"
+            existing = [{"name": "keep-me", "full_name": "Mostakim2005/keep-me", "is_private": False}]
+            live.write_text(json.dumps(existing), encoding="utf-8")
+            pub.write_text("[]", encoding="utf-8")
+
+            fake_raw = [{"name": "r1", "full_name": "Mostakim2005/r1", "owner": {"login": "Mostakim2005"}}]
+            statuses: list[tuple[str, str]] = []
+
+            def _cb(stage: str, cur: int, tot: int, repo: str, msg: str) -> None:
+                statuses.append((stage, msg))
+
+            with mock.patch("github.scanner._fetch_all_owner_repos", return_value=fake_raw), \
+                 mock.patch("github.scanner._scan_single_repo_details", side_effect=github_scanner._GhApiAbortError("rate_limited")):
+                out = github_scanner._scan_repositories_unlocked(
+                    live_cache_path=live,
+                    public_cache_path=pub,
+                    progress_cb=_cb,
+                    include_local=False,
+                    sync_state_path=sync_p,
+                )
+            self.assertEqual(out, existing)
+            self.assertEqual(json.loads(live.read_text(encoding="utf-8")), existing)
+            self.assertTrue(any(st == "error" and "rate_limited" in msg for st, msg in statuses))
+
+    def test_validate_local_roots_and_sqlite_full_name_key(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            valid, invalid = github_local_sync.validate_local_roots([td, str(Path(td) / "missing"), str(Path(td).anchor)])
+            self.assertEqual(len(valid), 1)
+            self.assertEqual(len(invalid), 2)
+
+            src_json = Path(td) / "repos.json"
+            src_json.write_text(json.dumps([
+                {"name": "same-name", "full_name": "OwnerOne/same-name", "is_fork": False, "is_private": False},
+                {"name": "same-name", "full_name": "OwnerTwo/same-name", "is_fork": True, "is_private": False},
+            ]), encoding="utf-8")
+            conn = sqlite3.connect(":memory:")
+            try:
+                db_export.create_github_schema(conn)
+                cnt = db_export.export_github_repos(conn, source_path=src_json)
+                self.assertEqual(cnt, 2)
+                rows = conn.execute("SELECT id, full_name FROM github_repos ORDER BY full_name").fetchall()
+                self.assertEqual(len(rows), 2)
+                self.assertEqual([r[1] for r in rows], ["OwnerOne/same-name", "OwnerTwo/same-name"])
+            finally:
+                conn.close()
 
 
 if __name__ == "__main__":

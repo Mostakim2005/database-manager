@@ -5,7 +5,7 @@
 ## GitHub Repo Triage & CI Hub
 Subsystem entry: `[SUBSYSTEM: GitHub-Repo-Triage-And-CI-Hub]`
 
-* **Plain-English Walkthrough:** A scan calls `gh api` with a hard timeout and writes only redacted, public-safe fields into `repos_public.json`, while the full picture including private repos and local paths stays in gitignored cache files. Triage then buckets each repo by how recently it actually moved — comparing the newest commit against `pushed_at` so a settings bump cannot masquerade as activity. Local folders are reconciled against the web view to surface deletions, dirty trees and ahead/behind drift, and the AI assistant talks to a loopback proxy that the backend owns, never the browser.
+* **Plain-English Walkthrough:** A bounded-concurrent scan calls `gh api` with a hard timeout, rate-limit/auth abort protection (preserving prior cache on partial failures), and writes only redacted, public-safe fields into `repos_public.json`, while the full picture including private repos, recent releases/tags, and local paths stays in gitignored cache files. Triage then buckets each repo by how recently it actually moved — comparing the newest commit against `pushed_at` so a settings bump cannot masquerade as activity. Local folders are validated and reconciled against the web view to surface deletions, dirty trees, local git tags, and ahead/behind drift, and the AI assistant talks to a loopback proxy that the backend owns, never the browser.
 
 ```mermaid
 flowchart LR
@@ -38,10 +38,12 @@ flowchart LR
 * **Code Anchors:**
   * `src/github/scanner.py :: start_background_refresh`
   * `src/github/scanner.py :: refresh_single_repository`
+  * `src/github/scanner.py :: get_last_gh_error`
   * `src/github/scanner.py :: triage_repositories`
   * `src/github/scanner.py :: write_public_snapshot`
   * `src/github/scanner.py :: redact_public_repos`
   * `src/github/scanner.py :: run_local_sync_check`
+  * `src/github/local_sync.py :: validate_local_roots`
   * `src/github/local_sync.py :: scan_local_git_repos`
   * `src/github/local_sync.py :: reconcile_local_with_web`
   * `src/github/local_sync.py :: discover_default_roots`
@@ -53,6 +55,7 @@ flowchart LR
   * `src/agent_proxy.py :: ask_cross_domain_agent`
   * `src/server.py :: _is_allowed_loopback_origin`
   * `web/github/index.html :: renderPrimerList`
+  * `web/github/index.html :: inspectRepo`
   * `web/github/index.html :: checkServerCapabilities`
 
 ## Cross-Domain Federated Hub

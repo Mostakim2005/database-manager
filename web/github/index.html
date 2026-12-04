@@ -11,16 +11,19 @@
       --bgColor-muted: #161b22;
       --bgColor-subtle: #1c2128;
       --bgColor-emphasis: #21262d;
+      --bgColor-hover: #30363d;
       --bgColor-accent-muted: rgba(56, 139, 253, 0.14);
-      --bgColor-success-emphasis: #238636;
-      --bgColor-success-emphasis-hover: #2ea043;
+      --bgColor-success-emphasis: #1f7a31;
+      --bgColor-success-emphasis-hover: #238636;
       --bgColor-success-muted: rgba(46, 160, 67, 0.15);
+      --bgColor-danger-emphasis: #b62324;
       --bgColor-danger-muted: rgba(248, 81, 73, 0.15);
       --bgColor-attention-muted: rgba(210, 153, 34, 0.16);
       --bgColor-done-muted: rgba(163, 113, 247, 0.15);
 
       --borderColor-default: #30363d;
       --borderColor-muted: #21262d;
+      --borderColor-emphasis: #8b949e;
       --borderColor-accent: #58a6ff;
       --borderColor-success: rgba(63, 185, 80, 0.4);
       --borderColor-danger: rgba(248, 81, 73, 0.4);
@@ -29,10 +32,14 @@
 
       --fgColor-default: #e6edf3;
       --fgColor-muted: #8b949e;
+      --fgColor-onEmphasis: #ffffff;
       --fgColor-accent: #58a6ff;
       --fgColor-success: #3fb950;
       --fgColor-danger: #f85149;
       --fgColor-attention: #d29922;
+      --fgColor-warning-text: #e3b341;
+      --fgColor-flash: #f0c969;
+      --fgColor-topic: #79c0ff;
       --fgColor-done: #bc8cff;
       --underlineNav-border: #f78166;
 
@@ -126,13 +133,13 @@
       white-space: nowrap;
       transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
     }
-    .btn:hover:not(:disabled) { background: #30363d; border-color: #8b949e; }
+    .btn:hover:not(:disabled) { background: var(--bgColor-hover); border-color: var(--borderColor-emphasis); }
     .btn:active:not(:disabled) { transform: scale(0.97); }
     .btn:disabled { opacity: 0.58; cursor: not-allowed; }
     .btn-primary {
       background: var(--bgColor-success-emphasis);
       border-color: rgba(240, 246, 252, 0.15);
-      color: #ffffff;
+      color: var(--fgColor-onEmphasis);
       font-weight: 600;
     }
     .btn-primary:hover:not(:disabled) {
@@ -171,7 +178,7 @@
       border-radius: 6px;
       background: var(--bgColor-attention-muted);
       border: 1px solid var(--borderColor-attention);
-      color: #f0c969;
+      color: var(--fgColor-flash);
       font-size: 13px;
     }
     .flash-banner.open { display: flex; }
@@ -218,7 +225,7 @@
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #238636, #58a6ff);
+      background: linear-gradient(90deg, var(--bgColor-success-emphasis), var(--fgColor-accent));
       transition: width 0.22s ease;
     }
     .progress-fill.indeterminate {
@@ -395,7 +402,7 @@
     }
     .badge-success { background: var(--bgColor-success-muted); color: var(--fgColor-success); border-color: var(--borderColor-success); }
     .badge-danger { background: var(--bgColor-danger-muted); color: var(--fgColor-danger); border-color: var(--borderColor-danger); }
-    .badge-warning { background: var(--bgColor-attention-muted); color: #e3b341; border-color: var(--borderColor-attention); }
+    .badge-warning { background: var(--bgColor-attention-muted); color: var(--fgColor-warning-text); border-color: var(--borderColor-attention); }
     .badge-info { background: var(--bgColor-accent-muted); color: var(--fgColor-accent); border-color: rgba(88, 166, 255, 0.4); }
     .badge-purple { background: var(--bgColor-done-muted); color: var(--fgColor-done); border-color: var(--borderColor-done); }
 
@@ -534,8 +541,8 @@
     }
     .repo-topics { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
     .topic-tag {
-      background: rgba(56, 139, 253, 0.12);
-      color: #79c0ff;
+      background: var(--bgColor-accent-muted);
+      color: var(--fgColor-topic);
       border-radius: 999px;
       padding: 1px 8px;
       font-size: 11px;
@@ -599,31 +606,32 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .drift-note { font-size: 11.5px; color: #e3b341; }
+    .drift-note { font-size: 11.5px; color: var(--fgColor-warning-text); }
     .muted { color: var(--fgColor-muted); }
 
-    /* Primer Dialog */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(1, 4, 9, 0.78);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 1000;
-      padding: 16px;
-    }
-    .modal-overlay.open { display: flex; }
-    .modal {
+    /* Native Primer Top-Layer Dialog */
+    dialog.modal-dialog {
+      margin: auto;
       background: var(--bgColor-muted);
+      color: var(--fgColor-default);
       border: 1px solid var(--borderColor-default);
       border-radius: 10px;
-      width: 100%;
-      max-width: 780px;
+      width: min(780px, calc(100vw - 24px));
       max-height: 86vh;
+      padding: 0;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+    dialog.modal-dialog[open] {
       display: flex;
       flex-direction: column;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+    dialog.modal-dialog:modal {
+      overscroll-behavior: contain;
+    }
+    dialog.modal-dialog::backdrop {
+      background: rgba(1, 4, 9, 0.78);
+      overflow: hidden;
+      overscroll-behavior: contain;
     }
     .modal-header {
       padding: 14px 18px;
@@ -631,13 +639,28 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
     }
-    .modal-title { font-size: 15px; font-weight: 600; }
+    .modal-title { font-size: 15px; font-weight: 600; margin: 0; }
     .modal-body { padding: 18px; overflow-y: auto; font-size: 13px; background: var(--bgColor-default); border-radius: 0 0 10px 10px; }
-    .meta-line { margin-bottom: 7px; color: var(--fgColor-default); }
+    .meta-line { margin-bottom: 7px; color: var(--fgColor-default); word-break: break-word; }
     .meta-line a { color: var(--fgColor-accent); text-decoration: none; }
     .meta-line a:hover { text-decoration: underline; }
+    .modal-section-title { font-size: 13.5px; font-weight: 600; margin: 14px 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tag-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bgColor-muted);
+      border: 1px solid var(--borderColor-default);
+      font-size: 12px;
+      font-family: var(--fontStack-mono);
+      color: var(--fgColor-accent);
+    }
     .commit-item {
       padding: 9px 12px;
       border-radius: 6px;
@@ -648,36 +671,60 @@
     .commit-header {
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
       font-size: 12px;
       margin-bottom: 3px;
       gap: 8px;
     }
-    .commit-sha { font-family: var(--fontStack-mono); color: var(--fgColor-accent); }
+    .commit-sha { font-family: var(--fontStack-mono); color: var(--fgColor-accent); text-decoration: none; }
+    .commit-sha:hover { text-decoration: underline; }
+    .commit-author { color: var(--fgColor-muted); font-size: 11.5px; }
     .commit-date { color: var(--fgColor-muted); font-variant-numeric: tabular-nums; }
     .commit-msg { color: var(--fgColor-default); font-weight: 500; word-break: break-word; }
 
     .toast {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: #238636;
-      color: #ffffff;
-      padding: 10px 16px;
+      bottom: 16px;
+      right: 16px;
+      background: var(--bgColor-success-emphasis);
+      color: var(--fgColor-onEmphasis);
+      padding: 10px 14px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       font-size: 13px;
       font-weight: 600;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
       display: none;
+      align-items: center;
+      gap: 10px;
       z-index: 1100;
-      max-width: 440px;
+      max-width: min(440px, calc(100vw - 24px));
     }
-    .toast.error { background: #da3633; }
-    .toast.show { display: block; }
+    .toast.error { background: var(--bgColor-danger-emphasis); }
+    .toast.show { display: flex; }
+    .toast-close {
+      background: rgba(13, 17, 23, 0.28);
+      color: var(--fgColor-onEmphasis);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toast-close:hover { background: rgba(13, 17, 23, 0.48); }
 
     @media (max-width: 720px) {
       .repo-row { flex-direction: column; }
       .repo-actions-col { align-items: flex-start; }
+    }
+    @media (max-width: 520px) {
+      body { padding: 14px 12px 48px; }
+      .control-group { min-width: 0; width: 100%; }
+      .local-toolbar { padding: 10px 12px; }
     }
     :focus-visible { outline: 2px solid var(--fgColor-accent); outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) {
@@ -821,6 +868,19 @@
             <option value="none">No CI Configured</option>
           </select>
         </div>
+        <div class="control-group">
+          <label for="sort-filter">Sort By</label>
+          <select id="sort-filter">
+            <option value="pushed">Last Pushed (Newest)</option>
+            <option value="unreleased">Most Unreleased Commits</option>
+            <option value="unbuilt">Most Unbuilt Commits</option>
+            <option value="stars">Most Stars</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button id="btn-reset-filters" type="button" class="btn btn-sm" style="min-height:32px;">Clear Filters</button>
+        </div>
       </div>
     </section>
 
@@ -835,7 +895,10 @@
     <section id="ai-panel" class="panel" aria-live="polite">
       <div class="panel-header">
         <span id="ai-panel-title">AI Agent Analysis</span>
-        <button id="ai-panel-close" type="button" class="btn btn-sm">Close</button>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button id="ai-panel-copy" type="button" class="btn btn-sm">Copy Markdown</button>
+          <button id="ai-panel-close" type="button" class="btn btn-sm">Close</button>
+        </div>
       </div>
       <div id="ai-panel-meta" class="muted" style="font-size:12px; margin-bottom:8px;"></div>
       <pre id="ai-panel-body" class="ai-output"></pre>
@@ -843,34 +906,34 @@
 
     <div class="subtabs-bar">
       <div class="subtabs" role="tablist" aria-label="Activity Sections">
-        <button type="button" class="subtab-btn active" data-subtab="all" role="tab" aria-selected="true">
+        <button type="button" class="subtab-btn active" data-subtab="all" role="tab" aria-selected="true" tabindex="0">
           Repositories <span id="badge-all" class="tab-badge">0</span>
         </button>
-        <button type="button" class="subtab-btn" data-subtab="sec1" role="tab" aria-selected="false">
+        <button type="button" class="subtab-btn" data-subtab="sec1" role="tab" aria-selected="false" tabindex="-1">
           Active 0–4d <span id="badge-sec1" class="tab-badge">0</span>
         </button>
-        <button type="button" class="subtab-btn" data-subtab="sec2" role="tab" aria-selected="false">
+        <button type="button" class="subtab-btn" data-subtab="sec2" role="tab" aria-selected="false" tabindex="-1">
           Recent 4–8d <span id="badge-sec2" class="tab-badge">0</span>
         </button>
-        <button type="button" class="subtab-btn" data-subtab="sec3" role="tab" aria-selected="false">
+        <button type="button" class="subtab-btn" data-subtab="sec3" role="tab" aria-selected="false" tabindex="-1">
           Dormant <span id="badge-sec3" class="tab-badge">0</span>
         </button>
-        <button type="button" class="subtab-btn" data-subtab="forks" role="tab" aria-selected="false">
+        <button type="button" class="subtab-btn" data-subtab="forks" role="tab" aria-selected="false" tabindex="-1">
           Forks <span id="badge-forks" class="tab-badge">0</span>
         </button>
-        <button type="button" class="subtab-btn" data-subtab="local" role="tab" aria-selected="false">
+        <button type="button" class="subtab-btn" data-subtab="local" role="tab" aria-selected="false" tabindex="-1">
           Local Sync <span id="badge-local" class="tab-badge">0</span>
         </button>
       </div>
 
       <div id="view-mode-toggle" class="view-toggle" role="group" aria-label="Repository layout view">
-        <button type="button" id="btn-view-list" class="active">Primer List</button>
-        <button type="button" id="btn-view-table">Compact Table</button>
+        <button type="button" id="btn-view-list" class="active" aria-pressed="true">Primer List</button>
+        <button type="button" id="btn-view-table" aria-pressed="false">Compact Table</button>
       </div>
     </div>
 
     <section id="local-toolbar" class="local-toolbar" aria-label="Local Sync Roots">
-      <div class="control-group" style="flex:2; min-width:260px;">
+      <div class="control-group" style="flex:2; min-width:min(260px, 100%);">
         <label for="local-roots-input">Local Workspace Roots (comma or semicolon separated)</label>
         <input id="local-roots-input" type="text" placeholder="C:\Users\kazir\Documents\Agentic Harness">
       </div>
@@ -922,20 +985,21 @@
     </div>
   </div>
 
-  <div id="detail-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal">
-      <div class="modal-header">
-        <div id="modal-title" class="modal-title">Repository Details</div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <button id="modal-refresh-repo" type="button" class="btn btn-primary btn-sm">Refresh This Repo</button>
-          <button id="modal-close" type="button" class="btn btn-sm">Close</button>
-        </div>
+  <dialog id="detail-modal" class="modal-dialog" closedby="any" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <h2 id="modal-title" class="modal-title">Repository Details</h2>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="modal-refresh-repo" type="button" class="btn btn-primary btn-sm">Refresh This Repo</button>
+        <button id="modal-close" type="button" class="btn btn-sm" autofocus>Close</button>
       </div>
-      <div id="modal-body" class="modal-body"></div>
     </div>
-  </div>
+    <div id="modal-body" class="modal-body"></div>
+  </dialog>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button id="toast-close" type="button" class="toast-close" aria-label="Dismiss notification">Dismiss</button>
+  </div>
 
   <script>
     "use strict";
@@ -1031,12 +1095,22 @@
 
     function showToast(msg, isError = false) {
       const t = document.getElementById("toast");
-      t.textContent = msg;
+      const msgEl = document.getElementById("toast-msg");
+      if (msgEl) msgEl.textContent = msg;
+      else t.textContent = msg;
+      t.setAttribute("role", isError ? "alert" : "status");
       t.className = "toast show" + (isError ? " error" : "");
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        t.className = "toast";
-      }, 4500);
+      if (!isError) {
+        showToast._timer = setTimeout(() => {
+          t.className = "toast";
+        }, 4500);
+      }
+    }
+
+    function hideToast() {
+      clearTimeout(showToast._timer);
+      document.getElementById("toast").className = "toast";
     }
 
     function formatRelativeAge(isoStr, ageHours) {
@@ -1069,7 +1143,11 @@
       srcBadge.className = "badge " + (m.cache_source === "live_cache.json" ? "badge-success" : "badge-warning");
 
       const ageBadge = document.getElementById("freshness-age-badge");
-      ageBadge.textContent = "Refreshed: " + formatRelativeAge(m.last_refreshed_at, m.cache_age_hours) + (m.is_cache_stale ? " — Stale (>24h)" : "");
+      let ageText = "Refreshed: " + formatRelativeAge(m.last_refreshed_at, m.cache_age_hours) + (m.is_cache_stale ? " — Stale (>24h)" : "");
+      if (m.last_single_repo && m.last_single_repo_refresh_at) {
+        ageText += " · Last resync: " + String(m.last_single_repo).split("/").pop();
+      }
+      ageBadge.textContent = ageText;
       ageBadge.className = "badge " + (m.is_cache_stale ? "badge-warning" : "badge-info");
 
       if (m.local_sync_counts && !localSyncData) {
@@ -1138,6 +1216,7 @@
       const q = document.getElementById("search-input").value.trim().toLowerCase();
       const typeF = document.getElementById("type-filter").value;
       const ciF = document.getElementById("ci-filter").value;
+      const sortF = document.getElementById("sort-filter").value;
 
       let pool = [];
       if (currentSubtab === "all") {
@@ -1168,6 +1247,22 @@
         if (ciF === "running" && (!run || conc !== null)) return false;
         if (ciF === "none" && run) return false;
         return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortF === "unreleased") {
+          const d = Number(b.unreleased_commits_count || 0) - Number(a.unreleased_commits_count || 0);
+          if (d !== 0) return d;
+        } else if (sortF === "unbuilt") {
+          const d = Number(b.unbuilt_commits_count || 0) - Number(a.unbuilt_commits_count || 0);
+          if (d !== 0) return d;
+        } else if (sortF === "stars") {
+          const d = Number(b.stargazers_count || 0) - Number(a.stargazers_count || 0);
+          if (d !== 0) return d;
+        } else if (sortF === "name") {
+          return String(a.name || "").localeCompare(String(b.name || ""));
+        }
+        return String(b.pushed_at || "").localeCompare(String(a.pushed_at || ""));
       });
 
       document.getElementById("result-bar").textContent = "Showing " + filtered.length + " of " + pool.length + " repositories";
@@ -1220,11 +1315,22 @@
       if (repos.length === 0) {
         const li = document.createElement("li");
         li.className = "repo-row";
-        const msg = document.createElement("div");
+        const wrap = document.createElement("div");
+        wrap.style.display = "flex";
+        wrap.style.alignItems = "center";
+        wrap.style.gap = "12px";
+        wrap.style.flexWrap = "wrap";
+        const msg = document.createElement("span");
         msg.className = "muted";
-        msg.style.padding = "18px 0";
         msg.textContent = "No repositories match your current filters.";
-        li.appendChild(msg);
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "btn btn-sm";
+        resetBtn.textContent = "Reset Filters";
+        resetBtn.addEventListener("click", resetFilters);
+        wrap.appendChild(msg);
+        wrap.appendChild(resetBtn);
+        li.appendChild(wrap);
         ul.appendChild(li);
         return;
       }
@@ -1398,7 +1504,14 @@
         td.className = "muted";
         td.style.textAlign = "center";
         td.style.padding = "28px";
-        td.textContent = "No repositories match your current filters.";
+        td.appendChild(document.createTextNode("No repositories match your current filters. "));
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "btn btn-sm";
+        resetBtn.style.marginLeft = "8px";
+        resetBtn.textContent = "Reset Filters";
+        resetBtn.addEventListener("click", resetFilters);
+        td.appendChild(resetBtn);
         tr.appendChild(td);
         tbody.appendChild(tr);
         return;
@@ -1525,6 +1638,9 @@
       const rows = [];
 
       (localSyncData.local_only || []).forEach(l => {
+        const tagSummary = Array.isArray(l.local_tags) && l.local_tags.length > 0
+          ? (" [Tags: " + l.local_tags.map(t => t.name).slice(0, 3).join(", ") + "]")
+          : "";
         rows.push({
           kind: "local_only",
           title: l.folder_name,
@@ -1534,7 +1650,7 @@
           branch: (l.branch || "HEAD") + (l.head_sha ? " @ " + l.head_sha : ""),
           dirtyLabel: (l.dirty_count || 0) + " uncommitted",
           slug: l.github_slug || "—",
-          note: l.head_message || "Not present in GitHub web repository list"
+          note: (l.head_message || "Not present in GitHub web repository list") + tagSummary
         });
       });
 
@@ -1547,6 +1663,9 @@
         else if (m.sync_status === "behind") { cls = "badge-info"; label = "Behind Origin"; }
         else if (m.sync_status === "dirty") { cls = "badge-warning"; label = "Uncommitted Changes"; }
 
+        const tagSummary = Array.isArray(m.local_tags) && m.local_tags.length > 0
+          ? (" [Tags: " + m.local_tags.map(t => t.name).slice(0, 3).join(", ") + "]")
+          : "";
         rows.push({
           kind: isIssue ? "matched_issue" : "matched_clean",
           title: m.folder_name,
@@ -1556,7 +1675,7 @@
           branch: (m.branch || "main") + (m.head_sha ? " @ " + m.head_sha : ""),
           dirtyLabel: (m.dirty_count || 0) + " dirty · +" + (m.ahead_by || 0) + " / -" + (m.behind_by || 0),
           slug: m.web_full_name || m.github_slug || "—",
-          note: m.head_message || ""
+          note: (m.head_message || "") + tagSummary
         });
       });
 
@@ -1660,6 +1779,96 @@
       container.appendChild(p);
     }
 
+    function resetFilters() {
+      document.getElementById("search-input").value = "";
+      document.getElementById("type-filter").value = "all";
+      document.getElementById("ci-filter").value = "all";
+      document.getElementById("sort-filter").value = "pushed";
+      applyFilters();
+    }
+
+    function syncUrlState() {
+      try {
+        const params = new URLSearchParams();
+        if (currentSubtab && currentSubtab !== "all") params.set("tab", currentSubtab);
+        if (viewMode && viewMode !== "list") params.set("view", viewMode);
+        const hash = params.toString();
+        const target = hash ? ("#" + hash) : window.location.pathname + window.location.search;
+        if (window.location.hash !== (hash ? ("#" + hash) : "")) {
+          history.replaceState(null, "", target);
+        }
+      } catch (_) {}
+    }
+
+    function findLocalCloneForRepo(r) {
+      if (!localSyncData || !r) return null;
+      const slug = String(r.full_name || "").toLowerCase();
+      const matched = Array.isArray(localSyncData.matched) ? localSyncData.matched : [];
+      return matched.find(m =>
+        String(m.web_full_name || m.github_slug || "").toLowerCase() === slug
+      ) || null;
+    }
+
+    function renderCommitListSection(container, titleText, commits, fullName, emptyText) {
+      const h3 = document.createElement("h3");
+      h3.className = "modal-section-title";
+      h3.textContent = titleText;
+      container.appendChild(h3);
+
+      if (!Array.isArray(commits) || commits.length === 0) {
+        const p = document.createElement("p");
+        p.className = "muted";
+        p.textContent = emptyText;
+        container.appendChild(p);
+        return;
+      }
+
+      commits.forEach(c => {
+        const item = document.createElement("div");
+        item.className = "commit-item";
+        const hdr = document.createElement("div");
+        hdr.className = "commit-header";
+
+        const left = document.createElement("div");
+        left.style.display = "inline-flex";
+        left.style.alignItems = "center";
+        left.style.gap = "8px";
+        const shaRaw = c.full_sha || c.sha || "";
+        const commitUrl = (fullName && shaRaw)
+          ? ("https://github.com/" + encodeURI(fullName) + "/commit/" + encodeURIComponent(shaRaw))
+          : null;
+        if (commitUrl) {
+          left.appendChild(createExternalLink(commitUrl, c.sha || shaRaw.slice(0, 7), "commit-sha"));
+        } else {
+          const sha = document.createElement("span");
+          sha.className = "commit-sha";
+          sha.textContent = c.sha || "";
+          left.appendChild(sha);
+        }
+        if (c.author) {
+          const auth = document.createElement("span");
+          auth.className = "commit-author";
+          auth.textContent = "by " + c.author;
+          left.appendChild(auth);
+        }
+
+        const dt = document.createElement("span");
+        dt.className = "commit-date";
+        dt.textContent = c.date ? String(c.date).slice(0, 16).replace("T", " ") + " UTC" : "";
+
+        hdr.appendChild(left);
+        hdr.appendChild(dt);
+
+        const msg = document.createElement("div");
+        msg.className = "commit-msg";
+        msg.textContent = c.message || "";
+
+        item.appendChild(hdr);
+        item.appendChild(msg);
+        container.appendChild(item);
+      });
+    }
+
     function inspectRepo(r) {
       activeModalRepo = r;
       document.getElementById("modal-title").textContent = (r.name || "Repository") + " — Inspection & Commit Gap";
@@ -1667,11 +1876,14 @@
       body.replaceChildren();
 
       const metaBox = document.createElement("div");
-      metaBox.style.marginBottom = "16px";
+      metaBox.style.marginBottom = "14px";
       const repoUrl = r.full_name ? "https://github.com/" + encodeURI(r.full_name) : null;
       appendMetaLine(metaBox, "Repository", "", repoUrl, r.full_name || r.name);
       appendMetaLine(metaBox, "Language / Stars / Forks", (r.language || "N/A") + " · ★ " + (r.stargazers_count || 0) + " · Forks " + (r.forks_count || 0));
       appendMetaLine(metaBox, "Default Branch", (r.default_branch || "main") + " | Pushed: " + (r.pushed_at || "N/A"));
+      if (r.refreshed_at) {
+        appendMetaLine(metaBox, "Repo Resynced", r.refreshed_at);
+      }
       if (r.stale_push_anomaly && r.days_since_commit !== undefined) {
         appendMetaLine(metaBox, "Push-Commit Drift", "Latest commit is " + r.days_since_commit + "d old (metadata push bump detected)");
       }
@@ -1690,50 +1902,118 @@
           "View Run"
         );
       }
-      body.appendChild(metaBox);
-
-      const commits = Array.isArray(r.recent_commits) ? r.recent_commits : [];
-      const h3 = document.createElement("h3");
-      h3.style.fontSize = "14px";
-      h3.style.margin = "12px 0 8px";
-      h3.textContent = "Recent Commits (" + commits.length + ")";
-      body.appendChild(h3);
-
-      if (commits.length === 0) {
-        const p = document.createElement("p");
-        p.className = "muted";
-        p.textContent = "No recent commit records available.";
-        body.appendChild(p);
-      } else {
-        commits.forEach(c => {
-          const item = document.createElement("div");
-          item.className = "commit-item";
-          const hdr = document.createElement("div");
-          hdr.className = "commit-header";
-          const sha = document.createElement("span");
-          sha.className = "commit-sha";
-          sha.textContent = c.sha || "";
-          const dt = document.createElement("span");
-          dt.className = "commit-date";
-          dt.textContent = c.date ? String(c.date).slice(0, 16).replace("T", " ") + " UTC" : "";
-          hdr.appendChild(sha);
-          hdr.appendChild(dt);
-
-          const msg = document.createElement("div");
-          msg.className = "commit-msg";
-          msg.textContent = c.message || "";
-
-          item.appendChild(hdr);
-          item.appendChild(msg);
-          body.appendChild(item);
-        });
+      if (r.latest_release && r.latest_release.tag_name) {
+        const pubDate = r.latest_release.published_at ? (" (" + String(r.latest_release.published_at).slice(0, 10) + ")") : "";
+        appendMetaLine(
+          metaBox,
+          "Latest Release",
+          r.latest_release.tag_name + pubDate,
+          r.latest_release.html_url,
+          "View Release"
+        );
+      } else if (r.latest_tag && r.latest_tag.name) {
+        const tSha = r.latest_tag.commit_sha ? (" @ " + String(r.latest_tag.commit_sha).slice(0, 7)) : "";
+        appendMetaLine(metaBox, "Latest Tag", r.latest_tag.name + tSha);
       }
 
-      document.getElementById("detail-modal").classList.add("open");
+      const localClone = findLocalCloneForRepo(r);
+      if (localClone) {
+        const syncDesc = (localClone.branch || "HEAD") +
+          (localClone.head_sha ? (" @ " + localClone.head_sha) : "") +
+          " (" + (localClone.dirty_count || 0) + " dirty · +" + (localClone.ahead_by || 0) + " / -" + (localClone.behind_by || 0) + ")";
+        appendMetaLine(metaBox, "Local Clone", localClone.local_path + " — " + syncDesc);
+      }
+      body.appendChild(metaBox);
+
+      /* Commit Gap Badges */
+      const unbuiltCount = Number(r.unbuilt_commits_count || 0);
+      const unrelCount = Number(r.unreleased_commits_count || 0);
+      const gapRow = document.createElement("div");
+      gapRow.className = "tag-chip-row";
+      gapRow.appendChild(createBadge("Unbuilt commits: " + unbuiltCount, unbuiltCount > 0 ? "badge-warning" : ""));
+      gapRow.appendChild(createBadge("Unreleased commits: " + unrelCount, unrelCount > 0 ? "badge-info" : ""));
+      body.appendChild(gapRow);
+
+      /* Releases & Git Tags Section */
+      const releases = Array.isArray(r.recent_releases) ? r.recent_releases : [];
+      const tags = Array.isArray(r.recent_tags) ? r.recent_tags : [];
+      const localTags = (localClone && Array.isArray(localClone.local_tags)) ? localClone.local_tags : [];
+      if (releases.length > 0 || tags.length > 0 || localTags.length > 0) {
+        const relH3 = document.createElement("h3");
+        relH3.className = "modal-section-title";
+        relH3.textContent = "Tags & Releases (" + Math.max(tags.length, releases.length, localTags.length) + ")";
+        body.appendChild(relH3);
+
+        if (tags.length > 0) {
+          const chipRow = document.createElement("div");
+          chipRow.className = "tag-chip-row";
+          tags.forEach(t => {
+            const chip = document.createElement("span");
+            chip.className = "tag-chip";
+            chip.appendChild(createOcticon("tag", 12));
+            const label = t.name + (t.short_sha ? (" (" + t.short_sha + ")") : "");
+            if (r.full_name) {
+              chip.appendChild(createExternalLink(
+                "https://github.com/" + encodeURI(r.full_name) + "/releases/tag/" + encodeURIComponent(t.name),
+                label
+              ));
+            } else {
+              chip.appendChild(document.createTextNode(label));
+            }
+            chipRow.appendChild(chip);
+          });
+          body.appendChild(chipRow);
+        }
+
+        if (releases.length > 0) {
+          releases.forEach(rel => {
+            const pub = rel.published_at ? String(rel.published_at).slice(0, 10) : "—";
+            appendMetaLine(
+              body,
+              "Release " + (rel.tag_name || rel.name || ""),
+              (rel.name && rel.name !== rel.tag_name ? rel.name + " · " : "") + "Published " + pub,
+              rel.html_url,
+              "Open"
+            );
+          });
+        }
+
+        if (localTags.length > 0) {
+          appendMetaLine(
+            body,
+            "Local Git Tags",
+            localTags.map(t => t.name + (t.date ? (" (" + t.date.slice(0, 10) + ")") : "")).join(", ")
+          );
+        }
+      }
+
+      const unbuiltList = Array.isArray(r.commits_since_last_build) ? r.commits_since_last_build : [];
+      if (unbuiltList.length > 0) {
+        renderCommitListSection(body, "Unbuilt Commits Since Last CI Run (" + unbuiltList.length + ")", unbuiltList, r.full_name, "");
+      }
+
+      const unrelList = Array.isArray(r.commits_since_last_release) ? r.commits_since_last_release : [];
+      if (unrelList.length > 0) {
+        renderCommitListSection(body, "Unreleased Commits Since Last Tag (" + unrelList.length + ")", unrelList, r.full_name, "");
+      }
+
+      const commits = Array.isArray(r.recent_commits) ? r.recent_commits : [];
+      renderCommitListSection(body, "Recent Commits (" + commits.length + ")", commits, r.full_name, "No recent commit records available.");
+
+      const dialog = document.getElementById("detail-modal");
+      if (!dialog.open) {
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+      }
     }
 
     function closeModal() {
-      document.getElementById("detail-modal").classList.remove("open");
+      const dialog = document.getElementById("detail-modal");
+      if (dialog.open && typeof dialog.close === "function") {
+        dialog.close();
+      } else {
+        dialog.removeAttribute("open");
+      }
       activeModalRepo = null;
     }
 
@@ -2003,40 +2283,77 @@
       }
     }
 
-    document.querySelectorAll(".subtab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        currentSubtab = btn.dataset.subtab;
-        document.querySelectorAll(".subtab-btn").forEach(b => {
-          const active = b === btn;
-          b.classList.toggle("active", active);
-          b.setAttribute("aria-selected", active ? "true" : "false");
-        });
-        if (currentSubtab === "local" && !localSyncData) {
-          loadLocalSync(true);
-        }
-        applyFilters();
+    function activateSubtab(btn, moveFocus = false) {
+      if (!btn) return;
+      currentSubtab = btn.dataset.subtab;
+      document.querySelectorAll(".subtab-btn").forEach(b => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
+        b.setAttribute("tabindex", active ? "0" : "-1");
       });
+      if (moveFocus) btn.focus();
+      if (currentSubtab === "local" && !localSyncData) {
+        loadLocalSync(true);
+      }
+      syncUrlState();
+      applyFilters();
+    }
+
+    const subtabButtons = Array.from(document.querySelectorAll(".subtab-btn"));
+    subtabButtons.forEach(btn => {
+      btn.addEventListener("click", () => activateSubtab(btn, false));
     });
 
-    document.getElementById("btn-view-list").addEventListener("click", () => {
-      viewMode = "list";
-      document.getElementById("btn-view-list").classList.add("active");
-      document.getElementById("btn-view-table").classList.remove("active");
-      applyFilters();
+    document.querySelector(".subtabs").addEventListener("keydown", (e) => {
+      const idx = subtabButtons.indexOf(document.activeElement);
+      if (idx === -1) return;
+      let nextIdx = -1;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % subtabButtons.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + subtabButtons.length) % subtabButtons.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = subtabButtons.length - 1;
+      if (nextIdx !== -1) {
+        e.preventDefault();
+        activateSubtab(subtabButtons[nextIdx], true);
+      }
     });
-    document.getElementById("btn-view-table").addEventListener("click", () => {
-      viewMode = "table";
-      document.getElementById("btn-view-table").classList.add("active");
-      document.getElementById("btn-view-list").classList.remove("active");
+
+    function setViewMode(mode) {
+      viewMode = mode === "table" ? "table" : "list";
+      const isList = viewMode === "list";
+      const btnList = document.getElementById("btn-view-list");
+      const btnTable = document.getElementById("btn-view-table");
+      btnList.classList.toggle("active", isList);
+      btnTable.classList.toggle("active", !isList);
+      btnList.setAttribute("aria-pressed", isList ? "true" : "false");
+      btnTable.setAttribute("aria-pressed", !isList ? "true" : "false");
+      syncUrlState();
       applyFilters();
-    });
+    }
+
+    document.getElementById("btn-view-list").addEventListener("click", () => setViewMode("list"));
+    document.getElementById("btn-view-table").addEventListener("click", () => setViewMode("table"));
 
     document.getElementById("search-input").addEventListener("input", applyFilters);
     document.getElementById("type-filter").addEventListener("change", applyFilters);
     document.getElementById("ci-filter").addEventListener("change", applyFilters);
+    document.getElementById("sort-filter").addEventListener("change", applyFilters);
+    document.getElementById("btn-reset-filters").addEventListener("click", resetFilters);
     document.getElementById("local-filter-select").addEventListener("change", applyFilters);
+    document.getElementById("toast-close").addEventListener("click", hideToast);
     document.getElementById("diag-close").addEventListener("click", () => {
       document.getElementById("diag-panel").classList.remove("open");
+    });
+    document.getElementById("ai-panel-copy").addEventListener("click", async () => {
+      const txt = document.getElementById("ai-panel-body").textContent || "";
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("Copied AI output to clipboard!");
+      } catch (err) {
+        showToast("Clipboard copy failed: " + err.message, true);
+      }
     });
     document.getElementById("ai-panel-close").addEventListener("click", () => {
       document.getElementById("ai-panel").classList.remove("open");
@@ -2048,12 +2365,24 @@
       document.getElementById("refresh-progress-card").classList.remove("open");
     });
     document.getElementById("modal-close").addEventListener("click", closeModal);
-    document.getElementById("detail-modal").addEventListener("click", (e) => {
-      if (e.target.id === "detail-modal") closeModal();
+    const detailDialog = document.getElementById("detail-modal");
+    detailDialog.addEventListener("close", () => {
+      activeModalRepo = null;
     });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeModal();
-    });
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const outsideDialog = (e) => {
+        const r = detailDialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      detailDialog.addEventListener("pointerdown", (e) => {
+        pressedOutside = detailDialog.open && outsideDialog(e);
+      });
+      detailDialog.addEventListener("pointerup", (e) => {
+        if (pressedOutside && detailDialog.open && outsideDialog(e)) closeModal();
+        pressedOutside = false;
+      });
+    }
 
     document.getElementById("modal-refresh-repo").addEventListener("click", async () => {
       if (!activeModalRepo || !activeModalRepo.full_name) return;
@@ -2082,16 +2411,24 @@
     });
 
     document.getElementById("btn-local-sync").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-local-sync");
+      btn.disabled = true;
       showToast("Scanning local workspace folders...");
-      await loadLocalSync(true);
-      const localTab = document.querySelector('.subtab-btn[data-subtab="local"]');
-      if (localTab) localTab.click();
-      showToast("Local vs. web sync check complete!");
+      try {
+        await loadLocalSync(true);
+        const localTab = document.querySelector('.subtab-btn[data-subtab="local"]');
+        if (localTab) activateSubtab(localTab, false);
+        showToast("Local vs. web sync check complete!");
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     document.getElementById("btn-save-roots").addEventListener("click", async () => {
       const raw = document.getElementById("local-roots-input").value;
       const roots = raw.split(/[;,]+/).map(s => s.trim()).filter(Boolean);
+      const btn = document.getElementById("btn-save-roots");
+      btn.disabled = true;
       try {
         const res = await fetch("/api/github/local-roots", {
           method: "POST",
@@ -2106,10 +2443,14 @@
         showToast("Updated local scan roots and re-scanned!");
       } catch (err) {
         showToast("Failed to save local roots: " + err.message, true);
+      } finally {
+        btn.disabled = false;
       }
     });
 
     document.getElementById("btn-doctor").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-doctor");
+      btn.disabled = true;
       try {
         const res = await fetch("/api/github/doctor", { cache: "no-store" });
         const doc = await res.json();
@@ -2136,10 +2477,14 @@
         ]);
       } catch (err) {
         showToast("Failed to run GitHub Doctor: " + err.message, true);
+      } finally {
+        btn.disabled = false;
       }
     });
 
     document.getElementById("btn-export").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-export");
+      btn.disabled = true;
       try {
         const res = await fetch("/api/github/export", { method: "POST" });
         const data = await res.json();
@@ -2147,6 +2492,8 @@
         showToast("Exported report to: " + data.destination);
       } catch (err) {
         showToast("Export failed: " + err.message, true);
+      } finally {
+        btn.disabled = false;
       }
     });
 
@@ -2239,6 +2586,16 @@
     });
 
     window.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const hashView = params.get("view");
+        if (hashView === "table") setViewMode("table");
+        const hashTab = params.get("tab");
+        if (hashTab) {
+          const targetTab = document.querySelector('.subtab-btn[data-subtab="' + CSS.escape(hashTab) + '"]');
+          if (targetTab) activateSubtab(targetTab, false);
+        }
+      } catch (_) {}
       await Promise.all([loadTriage(), checkServerCapabilities()]);
       loadLocalSync(false);
       loadAgentProxyStatus();

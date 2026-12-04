@@ -158,15 +158,16 @@ def export_markdown_report(
     if not sec2:
         md.append("> *No repositories had their final push timestamp strictly within 4–8 days.*")
     else:
-        md.append("| Repository | Type | Latest Push | CI Build Status | Latest Release | Unbuilt |")
-        md.append("| :--- | :---: | :--- | :--- | :--- | :---: |")
+        md.append("| Repository | Type | Latest Push | CI Build Status | Latest Release | Unbuilt | Unreleased |")
+        md.append("| :--- | :---: | :--- | :--- | :--- | :---: | :---: |")
         for r in sec2:
             pushed_str = str(r.get("pushed_at") or "")[:16].replace("T", " ") or "—"
             ci_badge = _format_ci_badge(r.get("latest_run"), compact=True)
             rel_str = _format_release_tag(r, with_backticks=True)
             unbuilt = int(r.get("unbuilt_commits_count") or 0)
+            unrel = int(r.get("unreleased_commits_count") or 0)
             md.append(
-                f"| **`{r.get('name', 'unknown')}`** | {_format_repo_type(r)} | {pushed_str} | {ci_badge} | {rel_str} | {unbuilt} |"
+                f"| **`{r.get('name', 'unknown')}`** | {_format_repo_type(r)} | {pushed_str} | {ci_badge} | {rel_str} | {unbuilt} | {unrel} |"
             )
 
     md.append("")
@@ -178,16 +179,18 @@ def export_markdown_report(
     if not sec3:
         md.append("> *No dormant repositories in this bucket.*")
     else:
-        md.append("| Repository | Type | Last Pushed | CI Status | Release Tag | Upstream Drift (`ahead`/`behind`) |")
-        md.append("| :--- | :---: | :--- | :--- | :--- | :---: |")
+        md.append("| Repository | Type | Last Pushed | CI Status | Release Tag | Unbuilt | Unreleased | Upstream Drift (`ahead`/`behind`) |")
+        md.append("| :--- | :---: | :--- | :--- | :--- | :---: | :---: | :---: |")
         for r in sec3:
             pushed_str = str(r.get("pushed_at") or "")[:10] or "—"
             ci_badge = _format_ci_badge(r.get("latest_run"), compact=True)
             rel_str = _format_release_tag(r, with_backticks=True)
+            unbuilt = int(r.get("unbuilt_commits_count") or 0)
+            unrel = int(r.get("unreleased_commits_count") or 0)
             comp = r.get("upstream_comparison")
             drift = f"+{comp.get('ahead_by', 0)} / -{comp.get('behind_by', 0)}" if isinstance(comp, dict) else "N/A"
             md.append(
-                f"| **`{r.get('name', 'unknown')}`** | {_format_repo_type(r)} | {pushed_str} | {ci_badge} | {rel_str} | `{drift}` |"
+                f"| **`{r.get('name', 'unknown')}`** | {_format_repo_type(r)} | {pushed_str} | {ci_badge} | {rel_str} | {unbuilt} | {unrel} | `{drift}` |"
             )
 
     md.append("")
@@ -196,7 +199,7 @@ def export_markdown_report(
     try:
         from .scanner import load_sync_state
         sync_state = load_sync_state()
-    except Exception:
+    except (ImportError, OSError):
         sync_state = None
     local_sync = (sync_state or {}).get("local_sync") if isinstance(sync_state, dict) else None
     if isinstance(local_sync, dict) and local_sync.get("counts"):
@@ -217,5 +220,7 @@ def export_markdown_report(
 
     content = "\n".join(md)
     dest_path.parent.mkdir(parents=True, exist_ok=True)
-    dest_path.write_text(content, encoding="utf-8")
+    tmp_path = dest_path.with_suffix(dest_path.suffix + ".tmp")
+    tmp_path.write_text(content, encoding="utf-8")
+    tmp_path.replace(dest_path)
     return str(dest_path)

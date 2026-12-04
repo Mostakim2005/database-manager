@@ -627,6 +627,11 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
                     r for r in items
                     if (r.get("latest_run") or {}).get("conclusion") in ("failure", "cancelled", "timed_out", "action_required")
                 ]
+            elif ci_f == "running":
+                items = [
+                    r for r in items
+                    if r.get("latest_run") and (r.get("latest_run") or {}).get("conclusion") is None
+                ]
             elif ci_f == "none":
                 items = [r for r in items if not r.get("latest_run")]
             self._send_json(items)
@@ -827,13 +832,23 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         if url_path == "/api/github/local-roots":
-            from github.local_sync import save_local_roots
+            from github.local_sync import save_local_roots, validate_local_roots
             from github.scanner import run_local_sync_check
             roots_in = payload.get("roots")
             if not isinstance(roots_in, list):
                 self._send_json({"status": "error", "error": "Expected JSON array 'roots'"}, status=400)
                 return
-            saved = save_local_roots([str(r) for r in roots_in])
+            valid_roots, invalid_roots = validate_local_roots([str(r) for r in roots_in])
+            if invalid_roots:
+                self._send_json(
+                    {"status": "error", "error": f"Invalid root path(s): {'; '.join(invalid_roots)}"},
+                    status=400,
+                )
+                return
+            if not valid_roots:
+                self._send_json({"status": "error", "error": "At least one existing workspace directory is required"}, status=400)
+                return
+            saved = save_local_roots(valid_roots)
             report = run_local_sync_check(persist=True)
             self._send_json({"status": "ok", "roots": saved, "local_sync": report})
             return
