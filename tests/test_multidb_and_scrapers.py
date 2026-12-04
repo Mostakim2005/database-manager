@@ -113,6 +113,14 @@ class TestMultiDomainHubAndVerify(unittest.TestCase):
                 data = json.loads(resp.read().decode("utf-8"))
                 self.assertGreater(data["total"], 0)
                 self.assertIn("chinese_oss", data["bucket_counts"])
+            with urllib.request.urlopen(f"{base}/api/ai/variants?models=hydrogen", timeout=5) as resp:
+                vdata = json.loads(resp.read().decode("utf-8"))
+                self.assertGreaterEqual(vdata["count"], 4)
+                self.assertIn("variants", vdata)
+            with urllib.request.urlopen(f"{base}/ai/viewers/model_explorer_shell.html", timeout=5) as resp:
+                self.assertIn("charset=utf-8", (resp.headers.get("Content-Type") or "").lower())
+                shell_html = resp.read().decode("utf-8")
+                self.assertIn("window.__LLM_SHELL_DATA__", shell_html)
             with urllib.request.urlopen(f"{base}/api/ai/refresh/status", timeout=5) as resp:
                 st = json.loads(resp.read().decode("utf-8"))
                 self.assertIn("running", st)
@@ -278,6 +286,88 @@ class TestMultiSiteCatalogExpansion(unittest.TestCase):
                 self.assertEqual(parsed_aa["gpt-6-2-astra"]["intelligence_index"], 62.0)
         finally:
             multi_site_ai.HAVE_SELECTOLAX = orig_sel
+
+    def test_aa_rsc_effort_variants_and_explorer_shell(self) -> None:
+        import ai_explorer
+        import sqlite3
+        import tempfile
+        from scrapers.multi_site_ai import parse_aa_leaderboard, parse_aa_rsc_variants
+
+        rsc_payload = json.dumps([
+            {
+                "id": "v-low",
+                "release": {"slug": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen"},
+                "name": "Gemini 4 Hydrogen (Low)",
+                "shortName": "Gemini 4 Hydrogen (low)",
+                "suffix": "Low",
+                "isReasoning": True,
+                "isOpenWeights": False,
+                "intelligenceIndex": 26.89,
+                "intelligenceIndexCostPerTask": 0.367,
+                "intelligenceIndexTimePerTask": 94.5,
+                "price1mInputTokens": 1.5,
+                "price1mOutputTokens": 7.5,
+                "cacheHitPrice": 0.075,
+                "cacheWritePrice": 0.0833,
+                "outputSpeed": 148.8,
+                "timeToFirstAnswerToken": 7.3,
+                "contextWindowTokens": 1000000,
+            },
+            {
+                "id": "v-xhigh",
+                "release": {"slug": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen"},
+                "name": "Gemini 4 Hydrogen (Xhigh)",
+                "shortName": "Gemini 4 Hydrogen (xhigh)",
+                "suffix": "Xhigh",
+                "isReasoning": True,
+                "isOpenWeights": False,
+                "intelligenceIndex": 54.07,
+                "intelligenceIndexCostPerTask": 3.16,
+                "intelligenceIndexTimePerTask": 934.6,
+                "price1mInputTokens": 1.5,
+                "price1mOutputTokens": 7.5,
+                "cacheHitPrice": 0.075,
+                "cacheWritePrice": 0.0833,
+                "outputSpeed": 165.2,
+                "timeToFirstAnswerToken": 56.3,
+                "contextWindowTokens": 1000000,
+            },
+        ])
+        escaped = json.dumps(rsc_payload)
+        fake_html = f"<script>self.__next_f.push([1,{escaped}])</script>"
+        variants_map = parse_aa_rsc_variants(fake_html)
+        self.assertIn("gemini-4-hydrogen", variants_map)
+        self.assertEqual([v["effort"] for v in variants_map["gemini-4-hydrogen"]], ["low", "xhigh"])
+        self.assertEqual(variants_map["gemini-4-hydrogen"][0]["time_per_task_s"], 94.5)
+        self.assertEqual(variants_map["gemini-4-hydrogen"][1]["cache_write_1m"], 0.0833)
+
+        lb = parse_aa_leaderboard(fake_html)
+        self.assertEqual(len(lb["gemini-4-hydrogen"]["variants"]), 2)
+
+        # Verify flattened explorer metrics + standalone shell injection
+        cat = ai_explorer.load_catalog()
+        flat = ai_explorer.flatten_variants(cat["models"])
+        self.assertGreaterEqual(len(flat), 90)
+        sub = ai_explorer.filter_variants(flat, models_query=["gemini-4-hydrogen", "claude-sonnet-5.5"])
+        base = ai_explorer.resolve_base_variant(flat, "gemini-4-hydrogen:medium")
+        enriched = ai_explorer.enrich_comparisons(sub, base)
+        self.assertTrue(any(v["pareto_optimal"] for v in enriched))
+        self.assertTrue(any(v["effort"] == "xhigh" and v["cost_pct"] is not None for v in enriched))
+
+        with tempfile.TemporaryDirectory() as td:
+            out_html = Path(td) / "explorer.html"
+            ai_explorer.render_standalone_html({"base_key": base["key"], "variants": enriched}, out_html)
+            rendered = out_html.read_text(encoding="utf-8")
+            self.assertIn("window.__LLM_SHELL_DATA__", rendered)
+            self.assertIn("gemini-4-hydrogen:medium", rendered)
+            self.assertNotIn("../vendor/chart.umd.min.js", rendered)
+
+        conn = sqlite3.connect(db_export.DATA_DIR / "ai" / "ai.sqlite")
+        try:
+            var_cnt = conn.execute("SELECT COUNT(*) FROM ai_model_variants").fetchone()[0]
+            self.assertGreaterEqual(var_cnt, 90)
+        finally:
+            conn.close()
 
     def test_all_seven_domains_record_counts(self) -> None:
         health = db_hub.query_domain_health()

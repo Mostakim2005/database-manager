@@ -34,7 +34,7 @@ REGISTRY_PATH = DATA_DIR / "registry.json"
 # ---------------------------------------------------------------------------
 
 def create_ai_schema(conn: sqlite3.Connection) -> None:
-    """Create normalized AI models table and indexes."""
+    """Create normalized AI models and per-effort variants tables and indexes."""
     cursor = conn.cursor()
     cursor.execute(
         """
@@ -48,6 +48,11 @@ def create_ai_schema(conn: sqlite3.Connection) -> None:
             terminalbench_pct REAL,
             price_in_1m REAL,
             price_out_1m REAL,
+            cache_read_1m REAL,
+            cache_write_1m REAL,
+            cost_per_task_usd REAL,
+            time_per_task_s REAL,
+            speed_tok_s REAL,
             context_window INTEGER,
             open_weights INTEGER,
             raw_json TEXT
@@ -56,6 +61,37 @@ def create_ai_schema(conn: sqlite3.Connection) -> None:
     )
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_ai_vendor ON ai_models(vendor);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_ai_intel ON ai_models(intelligence_index DESC);")
+
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ai_model_variants (
+            id TEXT PRIMARY KEY,
+            model_id TEXT NOT NULL,
+            model_name TEXT NOT NULL,
+            provider TEXT,
+            effort TEXT NOT NULL,
+            effort_key TEXT NOT NULL,
+            is_default INTEGER,
+            is_synthetic INTEGER,
+            intelligence_index REAL,
+            cost_per_task_usd REAL,
+            time_per_task_s REAL,
+            speed_tok_s REAL,
+            latency_s REAL,
+            ttft_s REAL,
+            price_in_1m REAL,
+            price_out_1m REAL,
+            cache_read_1m REAL,
+            cache_write_1m REAL,
+            context_tokens INTEGER,
+            benchmarks_json TEXT,
+            raw_json TEXT
+        );
+        """
+    )
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_ai_var_model ON ai_model_variants(model_id);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_ai_var_effort ON ai_model_variants(effort);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_ai_var_intel ON ai_model_variants(intelligence_index DESC);")
     conn.commit()
 
 
@@ -410,6 +446,7 @@ def export_ai_models(conn: sqlite3.Connection, data_root: Path = DATA_DIR) -> in
     models = data.get("models", data.get("records", []))
     cursor = conn.cursor()
     cursor.execute("DELETE FROM ai_models;")
+    cursor.execute("DELETE FROM ai_model_variants;")
 
     count = 0
     for m in models:
@@ -426,9 +463,16 @@ def export_ai_models(conn: sqlite3.Connection, data_root: Path = DATA_DIR) -> in
         bench = scores.get("stem_accuracy_pct") or m.get("terminalbench_hard_percent") or m.get("benchmarks", {}).get("terminalbench_hard_pct")
 
         pricing = m.get("pricing", {}) if isinstance(m.get("pricing"), dict) else {}
-        pin = _first_not_none(pricing.get("prompt_per_m"), m.get("price_in_1m"), default=0.0)
-        pout = _first_not_none(pricing.get("completion_per_m"), m.get("price_out_1m"), default=0.0)
+        aa_metrics = m.get("aa_metrics", {}) if isinstance(m.get("aa_metrics"), dict) else {}
+        pin = float(_first_not_none(pricing.get("prompt_per_m"), m.get("price_in_1m"), default=0.0))
+        pout = float(_first_not_none(pricing.get("completion_per_m"), m.get("price_out_1m"), default=0.0))
+        pcr = float(_first_not_none(pricing.get("cache_read_per_m"), default=0.0))
+        pcw = float(_first_not_none(pricing.get("cache_write_per_m"), default=0.0))
+        cost_task = aa_metrics.get("cost_per_task_usd")
+        time_task = aa_metrics.get("time_per_task_s")
+        speed_tok = aa_metrics.get("speed_tok_s")
         ctx = m.get("context_window") or m.get("context") or m.get("context_tokens") or 128000
+        ctx_int = parse_context_window(ctx)
         fc_caps = (m.get("fact_check", {}).get("capabilities") or {}) if isinstance(m.get("fact_check"), dict) else {}
         open_w = 1 if (
             m.get("open_weights")
@@ -441,8 +485,9 @@ def export_ai_models(conn: sqlite3.Connection, data_root: Path = DATA_DIR) -> in
             INSERT OR REPLACE INTO ai_models (
                 id, name, vendor, openrouter_slug, intelligence_index,
                 coding_elo, terminalbench_pct, price_in_1m, price_out_1m,
+                cache_read_1m, cache_write_1m, cost_per_task_usd, time_per_task_s, speed_tok_s,
                 context_window, open_weights, raw_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 model_id,
@@ -452,13 +497,76 @@ def export_ai_models(conn: sqlite3.Connection, data_root: Path = DATA_DIR) -> in
                 intel,
                 float(elo) if elo is not None else None,
                 float(bench) if bench is not None else None,
-                float(pin) if pin else 0.0,
-                float(pout) if pout else 0.0,
-                parse_context_window(ctx),
+                pin,
+                pout,
+                pcr,
+                pcw,
+                float(cost_task) if cost_task is not None else None,
+                float(time_task) if time_task is not None else None,
+                float(speed_tok) if speed_tok is not None else None,
+                ctx_int,
                 open_w,
                 json.dumps(m, ensure_ascii=False),
             ),
         )
+
+        # Populate per-effort variants (concrete AA rows, or 1 summary fallback)
+        eff_bench = m.get("aa_effort_benchmarks") if isinstance(m.get("aa_effort_benchmarks"), dict) else {}
+        variants = eff_bench.get("variants") if isinstance(eff_bench.get("variants"), list) else []
+        if not variants:
+            variants = [{
+                "effort": "default",
+                "effort_key": "default",
+                "is_default": True,
+                "is_synthetic": True,
+                "aa_index": intel,
+                "eval_cost_usd": cost_task,
+                "time_per_task_s": time_task,
+                "speed_tok_s": speed_tok,
+                "latency_s": aa_metrics.get("latency_s"),
+                "ttft_s": aa_metrics.get("ttft_s"),
+                "source": "Catalog Summary",
+            }]
+        for v in variants:
+            if not isinstance(v, dict):
+                continue
+            eff = str(v.get("effort") or "default").lower()
+            eff_key = str(v.get("effort_key") or ("ultra" if eff == "xhigh" else eff)).lower()
+            vid = f"{model_id}:{eff}"
+            cursor.execute(
+                """
+                INSERT OR REPLACE INTO ai_model_variants (
+                    id, model_id, model_name, provider, effort, effort_key,
+                    is_default, is_synthetic, intelligence_index, cost_per_task_usd,
+                    time_per_task_s, speed_tok_s, latency_s, ttft_s,
+                    price_in_1m, price_out_1m, cache_read_1m, cache_write_1m,
+                    context_tokens, benchmarks_json, raw_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    vid,
+                    model_id,
+                    str(v.get("name") or name),
+                    vendor,
+                    eff,
+                    eff_key,
+                    1 if v.get("is_default") else 0,
+                    1 if v.get("is_synthetic") else 0,
+                    float(v["aa_index"]) if v.get("aa_index") is not None else intel,
+                    float(v["eval_cost_usd"]) if v.get("eval_cost_usd") is not None else None,
+                    float(v["time_per_task_s"]) if v.get("time_per_task_s") is not None else None,
+                    float(v["speed_tok_s"]) if v.get("speed_tok_s") is not None else None,
+                    float(v["latency_s"]) if v.get("latency_s") is not None else None,
+                    float(v["ttft_s"]) if v.get("ttft_s") is not None else None,
+                    float(v["price_in_1m"]) if v.get("price_in_1m") is not None else pin,
+                    float(v["price_out_1m"]) if v.get("price_out_1m") is not None else pout,
+                    float(v["cache_read_1m"]) if v.get("cache_read_1m") is not None else pcr,
+                    float(v["cache_write_1m"]) if v.get("cache_write_1m") is not None else pcw,
+                    ctx_int,
+                    json.dumps(v.get("benchmarks") or {}, ensure_ascii=False),
+                    json.dumps(v, ensure_ascii=False),
+                ),
+            )
         count += 1
 
     conn.commit()
@@ -958,7 +1066,9 @@ def verify_database(conn: sqlite3.Connection) -> None:
 
     cursor.execute("SELECT COUNT(*), AVG(intelligence_index) FROM ai_models;")
     ai_count, avg_intel = cursor.fetchone()
-    print(f"  [OK] ai_models:       {ai_count} records (Avg Intelligence: {(avg_intel or 0.0):.2f})")
+    cursor.execute("SELECT COUNT(*) FROM ai_model_variants;")
+    ai_var_count = cursor.fetchone()[0]
+    print(f"  [OK] ai_models:       {ai_count} records, {ai_var_count} effort variants (Avg Intelligence: {(avg_intel or 0.0):.2f})")
 
     cursor.execute("SELECT COUNT(*), AVG(price_usd) FROM pc_games;")
     game_count, avg_price = cursor.fetchone()

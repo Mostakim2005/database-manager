@@ -415,6 +415,26 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json(load_ai_data())
             return
 
+        if url_path == "/api/ai/variants":
+            from ai_explorer import enrich_comparisons, filter_variants, flatten_variants, resolve_base_variant, sort_variants
+            qs = parse_qs(urlparse(self.path).query)
+            ai_payload = load_ai_data()
+            models_list = ai_payload.get("models", []) if isinstance(ai_payload, dict) else []
+            all_vars = flatten_variants(models_list)
+            m_q = qs.get("models", [""])[0].split(",") if qs.get("models", [""])[0] else None
+            p_q = qs.get("provider", [""])[0].split(",") if qs.get("provider", [""])[0] else None
+            e_q = qs.get("effort", [""])[0].split(",") if qs.get("effort", [""])[0] else None
+            filtered = filter_variants(all_vars, models_query=m_q, providers=p_q, efforts=e_q)
+            base_var = resolve_base_variant(all_vars, qs.get("base", [None])[0])
+            enriched = enrich_comparisons(filtered, base_var)
+            sort_by = qs.get("sort", ["intel"])[0]
+            self._send_json({
+                "count": len(enriched),
+                "base": (base_var or {}).get("key"),
+                "variants": sort_variants(enriched, sort_by=sort_by),
+            })
+            return
+
         if url_path == "/api/ai/classified":
             from catalog_classifier import classify_ai_catalog
             qs = parse_qs(urlparse(self.path).query)

@@ -43,6 +43,7 @@ AI_DIR = DATA_DIR / "ai"
 AI_JSON = AI_DIR / "models_master.json"
 AI_CSV = AI_DIR / "models_master.csv"
 AI_MD = AI_DIR / "models_master.md"
+MANUAL_OVERRIDES_JSON = AI_DIR / "manual_overrides.json"
 LIVE_CACHE_DIR = AI_DIR / "live_cache"
 STATUS_FILE = LIVE_CACHE_DIR / "ai_refresh_status.json"
 
@@ -299,12 +300,145 @@ class _AATableHTMLParser(HTMLParser):
             self._cur_cell_parts.append(data)
 
 
+def _normalize_aa_effort(suffix: str | None) -> tuple[str, str, bool]:
+    """Normalize Artificial Analysis effort suffix -> (effort, effort_key, is_default)."""
+    raw = str(suffix or "").strip()
+    is_default = "default" in raw.lower()
+    cleaned = re.sub(r",?\s*default\s*fallback", "", raw, flags=re.IGNORECASE).strip()
+    low = cleaned.lower()
+    if not low or low in ("none", "standard"):
+        return "default", "default", is_default
+    if low in ("non-reasoning", "non reasoning", "no reasoning", "minimal"):
+        return "non-reasoning" if "non" in low else "minimal", low.replace("-", "_").replace(" ", "_"), is_default
+    if low in ("xhigh", "extra-high", "extra high", "ultra", "ultra_high"):
+        # [TRAP: Effort-Simulation-Key-Mismatch] Keep effort='xhigh' & effort_key='ultra' for matrix parity.
+        return "xhigh", "ultra", is_default
+    if low in ("low", "medium", "high", "max"):
+        return low, low, is_default
+    slug = re.sub(r"[^a-z0-9]+", "-", low).strip("-") or "default"
+    return slug, slug.replace("-", "_"), is_default
+
+
+def _effort_sort_rank(effort: str) -> int:
+    order = {"non-reasoning": 0, "minimal": 1, "low": 2, "medium": 3, "high": 4, "xhigh": 5, "max": 6, "default": 7}
+    return order.get(str(effort or "").lower(), 99)
+
+
+def _finite_float(val: Any, ndigits: int | None = None) -> float | None:
+    if isinstance(val, bool) or val is None:
+        return None
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return None
+    if num != num or num in (float("inf"), float("-inf")):
+        return None
+    return round(num, ndigits) if ndigits is not None else num
+
+
+def parse_aa_rsc_variants(html: str) -> dict[str, list[dict[str, Any]]]:
+    """Extract all concrete per-effort model variants from Artificial Analysis RSC payload."""
+    variants_by_slug: dict[str, list[dict[str, Any]]] = {}
+    if not html or "self.__next_f.push" not in html:
+        return variants_by_slug
+
+    chunks = re.findall(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', html)
+    decoder = json.JSONDecoder()
+    seen_ids: set[str] = set()
+
+    for chunk in chunks:
+        if "intelligenceIndexCostPerTask" not in chunk:
+            continue
+        try:
+            decoded = json.loads(f'"{chunk}"')
+        except Exception:
+            continue
+        if '"intelligenceIndexCostPerTask"' not in decoded or '"release"' not in decoded:
+            continue
+
+        pos = decoded.find('[{"id":')
+        if pos < 0:
+            pos = decoded.find('{"id":')
+        if pos < 0:
+            continue
+        try:
+            parsed, _ = decoder.raw_decode(decoded, pos)
+        except Exception:
+            continue
+
+        items = parsed if isinstance(parsed, list) else [parsed]
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            rel = item.get("release") if isinstance(item.get("release"), dict) else {}
+            rel_slug = str(rel.get("slug") or item.get("slug") or "").strip()
+            if not rel_slug:
+                continue
+            vid = str(item.get("id") or f"{rel_slug}:{item.get('suffix') or ''}")
+            if vid in seen_ids:
+                continue
+            seen_ids.add(vid)
+
+            effort, effort_key, is_default = _normalize_aa_effort(item.get("suffix"))
+            if item.get("chartDefaultSelected"):
+                is_default = True
+
+            raw_scores = item.get("scores") if isinstance(item.get("scores"), dict) else {}
+            benchmarks = {
+                str(k): _finite_float(v, 4)
+                for k, v in raw_scores.items()
+                if _finite_float(v) is not None
+            }
+
+            variant = {
+                "variant_id": vid,
+                "release_slug": rel_slug,
+                "release_name": str(rel.get("name") or item.get("name") or rel_slug),
+                "name": str(item.get("name") or rel_slug),
+                "short_name": str(item.get("shortName") or item.get("name") or rel_slug),
+                "suffix": str(item.get("suffix") or "").strip() or None,
+                "effort": effort,
+                "effort_key": effort_key,
+                "is_default": is_default,
+                "is_reasoning": bool(item.get("isReasoning")),
+                "is_open_weights": bool(item.get("isOpenWeights")),
+                "creator": item.get("modelCreatorName"),
+                "aa_index": _finite_float(item.get("intelligenceIndex"), 2),
+                "eval_cost_usd": _finite_float(item.get("intelligenceIndexCostPerTask"), 4),
+                "time_per_task_s": _finite_float(item.get("intelligenceIndexTimePerTask"), 2),
+                "speed_tok_s": _finite_float(item.get("outputSpeed"), 2),
+                "ttft_s": _finite_float(item.get("timeToFirstToken"), 2),
+                "latency_s": _finite_float(item.get("timeToFirstAnswerToken"), 2),
+                "price_in_1m": _finite_float(item.get("price1mInputTokens"), 4),
+                "price_out_1m": _finite_float(item.get("price1mOutputTokens"), 4),
+                "cache_read_1m": _finite_float(item.get("cacheHitPrice"), 4),
+                "cache_write_1m": _finite_float(item.get("cacheWritePrice"), 4),
+                "context_tokens": int(item["contextWindowTokens"]) if isinstance(item.get("contextWindowTokens"), (int, float)) else None,
+                "benchmarks": benchmarks,
+                "source": "Artificial Analysis Live",
+            }
+            variants_by_slug.setdefault(rel_slug, []).append(variant)
+
+    for slug, vlist in variants_by_slug.items():
+        # Deduplicate same (effort) keeping highest aa_index if multiple snapshots exist
+        by_eff: dict[str, dict[str, Any]] = {}
+        for v in vlist:
+            ek = v["effort"]
+            prev = by_eff.get(ek)
+            if prev is None or (v.get("aa_index") or -1) > (prev.get("aa_index") or -1):
+                by_eff[ek] = v
+        variants_by_slug[slug] = sorted(by_eff.values(), key=lambda v: (_effort_sort_rank(v["effort"]), v["effort"]))
+
+    return variants_by_slug
+
+
 def parse_aa_leaderboard(html: str) -> dict[str, dict[str, Any]]:
-    """Parse Artificial Analysis leaderboard rows using selectolax or stdlib HTMLParser fallback."""
+    """Parse Artificial Analysis leaderboard rows + all concrete RSC effort variants."""
     rows_out: dict[str, dict[str, Any]] = {}
     if not html:
         return rows_out
 
+    rsc_variants = parse_aa_rsc_variants(html)
     raw_rows: list[tuple[list[str], list[str]]] = []
     if HAVE_SELECTOLAX:
         tree = LexborHTMLParser(html)
@@ -334,18 +468,264 @@ def parse_aa_leaderboard(html: str) -> dict[str, dict[str, Any]]:
         cost_m = re.search(r"\$([0-9]+(?:\.[0-9]+)?)", tds[2])
         speed_m = re.search(r"([0-9]+(?:\.[0-9]+)?)", tds[3])
         lat_m = re.search(r"([0-9]+(?:\.[0-9]+)?)", tds[4])
+
+        variants = rsc_variants.get(slug, [])
+        # Pick representative variant (highest AA index, or default) for extra telemetry
+        rep = max(
+            variants,
+            key=lambda v: (v.get("aa_index") if v.get("aa_index") is not None else -1.0, 1 if v.get("is_default") else 0),
+        ) if variants else {}
+
         rows_out[slug] = {
             "aa_rank": rank,
             "aa_slug": slug,
             "aa_url": f"https://artificialanalysis.ai/models/{slug}",
             "raw_name": tds[0],
-            "intelligence_index": aa_intel,
-            "cost_per_task_usd": float(cost_m.group(1)) if cost_m else None,
-            "speed_tok_s": float(speed_m.group(1)) if speed_m else None,
-            "latency_s": float(lat_m.group(1)) if lat_m else None,
-            "context_tokens": _parse_ctx_str(tds[5]),
+            "intelligence_index": aa_intel if aa_intel is not None else rep.get("aa_index"),
+            "cost_per_task_usd": float(cost_m.group(1)) if cost_m else rep.get("eval_cost_usd"),
+            "time_per_task_s": rep.get("time_per_task_s"),
+            "speed_tok_s": float(speed_m.group(1)) if speed_m else rep.get("speed_tok_s"),
+            "latency_s": float(lat_m.group(1)) if lat_m else rep.get("latency_s"),
+            "ttft_s": rep.get("ttft_s"),
+            "price_in_1m": rep.get("price_in_1m"),
+            "price_out_1m": rep.get("price_out_1m"),
+            "cache_read_1m": rep.get("cache_read_1m"),
+            "cache_write_1m": rep.get("cache_write_1m"),
+            "context_tokens": _parse_ctx_str(tds[5]) or rep.get("context_tokens"),
+            "variants": variants,
         }
+
+    # Include any RSC-only releases that did not appear in the visible HTML table
+    next_rank = len(rows_out) + 1
+    for slug, variants in rsc_variants.items():
+        if slug in rows_out or not variants:
+            continue
+        rep = max(
+            variants,
+            key=lambda v: (v.get("aa_index") if v.get("aa_index") is not None else -1.0, 1 if v.get("is_default") else 0),
+        )
+        rows_out[slug] = {
+            "aa_rank": next_rank,
+            "aa_slug": slug,
+            "aa_url": f"https://artificialanalysis.ai/models/{slug}",
+            "raw_name": rep.get("release_name") or slug,
+            "intelligence_index": rep.get("aa_index"),
+            "cost_per_task_usd": rep.get("eval_cost_usd"),
+            "time_per_task_s": rep.get("time_per_task_s"),
+            "speed_tok_s": rep.get("speed_tok_s"),
+            "latency_s": rep.get("latency_s"),
+            "ttft_s": rep.get("ttft_s"),
+            "price_in_1m": rep.get("price_in_1m"),
+            "price_out_1m": rep.get("price_out_1m"),
+            "cache_read_1m": rep.get("cache_read_1m"),
+            "cache_write_1m": rep.get("cache_write_1m"),
+            "context_tokens": rep.get("context_tokens"),
+            "variants": variants,
+        }
+        next_rank += 1
+
     return rows_out
+
+
+def _compute_local_pareto(variants: list[dict[str, Any]]) -> None:
+    """Mark pareto_optimal=True on variants not dominated in (eval_cost_usd, aa_index)."""
+    valid = [
+        v for v in variants
+        if isinstance(v.get("aa_index"), (int, float)) and isinstance(v.get("eval_cost_usd"), (int, float))
+    ]
+    for v in variants:
+        if v.get("pareto_optimal") is not None and v.get("coding_note"):
+            continue
+        score = v.get("aa_index")
+        cost = v.get("eval_cost_usd")
+        if not isinstance(score, (int, float)) or not isinstance(cost, (int, float)):
+            v["pareto_optimal"] = False
+            continue
+        dominated = any(
+            o is not v
+            and o["aa_index"] >= score
+            and o["eval_cost_usd"] <= cost
+            and (o["aa_index"] > score or o["eval_cost_usd"] < cost)
+            for o in valid
+        )
+        v["pareto_optimal"] = not dominated
+
+
+def _merge_aa_effort_benchmarks(
+    model_id: str,
+    aa_obj: dict[str, Any] | None,
+    prev_bench: dict[str, Any] | None,
+    pricing: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Merge live Artificial Analysis per-effort variants with any curated annotations."""
+    live_variants = list((aa_obj or {}).get("variants") or [])
+    prev_variants = list((prev_bench or {}).get("variants") or [])
+    if not live_variants and not prev_variants:
+        return None
+
+    prev_by_effort = {str(v.get("effort") or "").lower(): v for v in prev_variants if isinstance(v, dict)}
+    merged_variants: list[dict[str, Any]] = []
+    seen_efforts: set[str] = set()
+
+    for lv in live_variants:
+        eff = str(lv.get("effort") or "default").lower()
+        seen_efforts.add(eff)
+        pv = prev_by_effort.get(eff, {})
+        entry: dict[str, Any] = {
+            **pv,
+            "effort": eff,
+            "effort_key": lv.get("effort_key") or pv.get("effort_key") or eff,
+            "name": lv.get("name") or pv.get("name"),
+            "suffix": lv.get("suffix"),
+            "aa_index": lv.get("aa_index") if lv.get("aa_index") is not None else pv.get("aa_index"),
+            "eval_cost_usd": lv.get("eval_cost_usd") if lv.get("eval_cost_usd") is not None else pv.get("eval_cost_usd"),
+            "time_per_task_s": lv.get("time_per_task_s") if lv.get("time_per_task_s") is not None else pv.get("time_per_task_s"),
+            "speed_tok_s": lv.get("speed_tok_s") if lv.get("speed_tok_s") is not None else pv.get("speed_tok_s"),
+            "latency_s": lv.get("latency_s") if lv.get("latency_s") is not None else pv.get("latency_s"),
+            "ttft_s": lv.get("ttft_s") if lv.get("ttft_s") is not None else pv.get("ttft_s"),
+            "is_default": bool(lv.get("is_default") or pv.get("is_default")),
+            "is_reasoning": bool(lv.get("is_reasoning", True)),
+            "source": lv.get("source") or "Artificial Analysis Live",
+        }
+        if lv.get("benchmarks"):
+            entry["benchmarks"] = lv["benchmarks"]
+        for k_src, k_dst in (("price_in_1m", "price_in_1m"), ("price_out_1m", "price_out_1m"), ("cache_read_1m", "cache_read_1m"), ("cache_write_1m", "cache_write_1m")):
+            if lv.get(k_src) is not None:
+                entry[k_dst] = lv[k_src]
+        merged_variants.append(entry)
+
+    # Keep any curated/manual variants that were not returned in live AA table
+    for pv in prev_variants:
+        if not isinstance(pv, dict):
+            continue
+        eff = str(pv.get("effort") or "").lower()
+        if eff and eff not in seen_efforts:
+            merged_variants.append(dict(pv))
+
+    merged_variants.sort(key=lambda v: (_effort_sort_rank(v.get("effort", "")), str(v.get("effort", ""))))
+    _compute_local_pareto(merged_variants)
+
+    default_var = next((v for v in merged_variants if v.get("is_default")), merged_variants[0])
+    out: dict[str, Any] = {
+        **(prev_bench or {}),
+        "source": (prev_bench or {}).get("source") or "Artificial Analysis Live (per-effort)",
+        "baseline_ref": (prev_bench or {}).get("baseline_ref") or f"{model_id}:{default_var.get('effort', 'default')}",
+        "baseline_aa_index": (prev_bench or {}).get("baseline_aa_index") or default_var.get("aa_index"),
+        "baseline_eval_cost_usd": (prev_bench or {}).get("baseline_eval_cost_usd") or default_var.get("eval_cost_usd"),
+        "api_pricing_usd_per_1m": {
+            **((prev_bench or {}).get("api_pricing_usd_per_1m") or {}),
+            "input": pricing.get("input", 0.0),
+            "output": pricing.get("output", 0.0),
+            "cache_read": pricing.get("cache_read", 0.0),
+            "cache_write": pricing.get("cache_write", 0.0),
+        },
+        "variants": merged_variants,
+    }
+    return out
+
+
+def apply_manual_overrides(records: list[dict[str, Any]], overrides_path: Path = MANUAL_OVERRIDES_JSON) -> list[dict[str, Any]]:
+    """Merge user/script custom models and variant overrides from manual_overrides.json."""
+    if not overrides_path.exists():
+        return records
+    try:
+        payload = json.loads(overrides_path.read_text(encoding="utf-8"))
+    except Exception:
+        return records
+    if not isinstance(payload, dict):
+        return records
+
+    by_id = {r["id"]: r for r in records if isinstance(r, dict) and r.get("id")}
+    order = [r["id"] for r in records if isinstance(r, dict) and r.get("id")]
+
+    # 1. Patch existing models by ID
+    for mid, patch in (payload.get("overrides") or {}).items():
+        if not isinstance(patch, dict) or mid not in by_id:
+            continue
+        target = by_id[mid]
+        for top_k in ("name", "provider", "provider_family", "classification", "context_window", "context_tokens", "open_weights", "quota_and_access"):
+            if top_k in patch:
+                target[top_k] = patch[top_k]
+        for nested_k in ("scores", "pricing", "aa_metrics"):
+            if isinstance(patch.get(nested_k), dict):
+                target.setdefault(nested_k, {}).update(patch[nested_k])
+        if isinstance(patch.get("variants"), list):
+            bench = target.setdefault("aa_effort_benchmarks", {"source": "Manual Override", "variants": []})
+            cur_vars = {str(v.get("effort") or "").lower(): v for v in bench.get("variants") or [] if isinstance(v, dict)}
+            for pv in patch["variants"]:
+                if not isinstance(pv, dict):
+                    continue
+                eff = str(pv.get("effort") or "default").lower()
+                cur_vars[eff] = {**cur_vars.get(eff, {}), **pv, "effort": eff, "effort_key": pv.get("effort_key") or ("ultra" if eff == "xhigh" else eff)}
+            bench["variants"] = sorted(cur_vars.values(), key=lambda v: (_effort_sort_rank(v.get("effort", "")), str(v.get("effort", ""))))
+            _compute_local_pareto(bench["variants"])
+
+    # 2. Upsert custom models
+    for cm in payload.get("models") or []:
+        if not isinstance(cm, dict) or not cm.get("id"):
+            continue
+        mid = str(cm["id"]).strip()
+        sc = cm.get("scores") or {}
+        pr = cm.get("pricing") or {}
+        aa = cm.get("aa_metrics") or {}
+        intel = float(sc.get("intelligence_index") or cm.get("intelligence_index") or 35.0)
+        pin = float(pr.get("prompt_per_m") or 0.0)
+        pout = float(pr.get("completion_per_m") or 0.0)
+        is_free = bool(pr.get("is_free") or (pin == 0.0 and pout == 0.0))
+        ctx_tok = int(cm.get("context_tokens") or 1_000_000)
+        base_rec = by_id.get(mid, {})
+        merged_rec = {
+            **base_rec,
+            "id": mid,
+            "name": str(cm.get("name") or base_rec.get("name") or mid),
+            "provider": str(cm.get("provider") or base_rec.get("provider") or "Custom"),
+            "provider_family": str(cm.get("provider_family") or cm.get("provider") or base_rec.get("provider_family") or "Custom"),
+            "openrouter_slug": str(cm.get("openrouter_slug") or mid),
+            "classification": str(cm.get("classification") or base_rec.get("classification") or ("Free & Budget" if is_free else "Frontier")),
+            "frontier_tier": str(cm.get("frontier_tier") or base_rec.get("frontier_tier") or "Tier 2 (-5% to -12%)"),
+            "frontier_delta_pct": float(cm.get("frontier_delta_pct") or base_rec.get("frontier_delta_pct") or 0.0),
+            "context_window": str(cm.get("context_window") or _format_ctx_str(ctx_tok)),
+            "context_tokens": ctx_tok,
+            "open_weights": bool(cm.get("open_weights", base_rec.get("open_weights", False))),
+            "scores": {
+                "intelligence_index": intel,
+                "coding_power": int(sc.get("coding_power") or (base_rec.get("scores") or {}).get("coding_power") or min(95, max(65, int(62 + intel * 0.48)))),
+                "code_arena_elo": int(sc.get("code_arena_elo") or (base_rec.get("scores") or {}).get("code_arena_elo") or min(1440, max(1240, int(1215 + intel * 3.0)))),
+                "stem_accuracy_pct": float(sc.get("stem_accuracy_pct") or (base_rec.get("scores") or {}).get("stem_accuracy_pct") or round(min(97.0, 66.0 + intel * 0.45), 1)),
+            },
+            "aa_metrics": {
+                **(base_rec.get("aa_metrics") or {}),
+                **aa,
+            },
+            "pricing": {
+                "prompt_per_m": pin,
+                "completion_per_m": pout,
+                "cache_read_per_m": float(pr.get("cache_read_per_m") if pr.get("cache_read_per_m") is not None else round(pin * 0.1, 4)),
+                "cache_write_per_m": float(pr.get("cache_write_per_m") or 0.0),
+                "batch_prompt_per_m": float(pr.get("batch_prompt_per_m") if pr.get("batch_prompt_per_m") is not None else round(pin * 0.5, 4)),
+                "is_free": is_free,
+            },
+            "quota_and_access": str(cm.get("quota_and_access") or base_rec.get("quota_and_access") or "Custom / Manual Entry"),
+            "fact_check": base_rec.get("fact_check") or {
+                "is_verified": True,
+                "status": "Manual / Custom Override",
+                "pricing_concordance": f"Manual (${pin:g}/${pout:g} per 1M)",
+                "context_concordance": f"{_format_ctx_str(ctx_tok)} ({ctx_tok:,} tokens)",
+                "aa_concordance": f"Manual Index {intel:g}",
+                "capabilities": {"reasoning": True, "tool_call": True, "structured_output": True, "open_weights": bool(cm.get("open_weights", False)), "output_limit": 65536},
+                "sources": ["Manual Override"],
+            },
+            "effort_simulation": base_rec.get("effort_simulation") or _build_effort_simulation(True, intel),
+        }
+        if isinstance(cm.get("aa_effort_benchmarks"), dict):
+            merged_rec["aa_effort_benchmarks"] = cm["aa_effort_benchmarks"]
+        elif isinstance(cm.get("variants"), list):
+            merged_rec["aa_effort_benchmarks"] = {"source": "Manual / Custom", "variants": cm["variants"]}
+        if mid not in by_id:
+            order.append(mid)
+        by_id[mid] = merged_rec
+
+    return [by_id[mid] for mid in order]
 
 
 def _build_effort_simulation(is_reasoning: bool, aa_intel: float) -> dict[str, Any]:
@@ -470,16 +850,27 @@ def _reconcile_live_sources(
             raw_in = float(pr.get("prompt") or 0) * 1_000_000
             raw_out = float(pr.get("completion") or 0) * 1_000_000
             raw_cr = float(pr.get("input_cache_read") or 0) * 1_000_000
+            raw_cw = float(pr.get("input_cache_write") or 0) * 1_000_000
             pin = round(raw_in, 4) if raw_in >= 0 else 0.0
             pout = round(raw_out, 4) if raw_out >= 0 else 0.0
             p_cache = round(raw_cr, 4) if raw_cr > 0 else round(pin * 0.1, 4)
+            p_cache_write = round(raw_cw, 4) if raw_cw > 0 else (
+                round(float((aa_obj or {}).get("cache_write_1m") or 0.0), 4)
+                if (aa_obj or {}).get("cache_write_1m") else 0.0
+            )
         elif spec.get("force_free"):
-            pin, pout, p_cache = 0.0, 0.0, 0.0
+            pin, pout, p_cache, p_cache_write = 0.0, 0.0, 0.0, 0.0
+        elif aa_obj and aa_obj.get("price_in_1m") is not None:
+            pin = round(float(aa_obj.get("price_in_1m") or 0.0), 4)
+            pout = round(float(aa_obj.get("price_out_1m") or 0.0), 4)
+            p_cache = round(float(aa_obj.get("cache_read_1m") or round(pin * 0.1, 4)), 4)
+            p_cache_write = round(float(aa_obj.get("cache_write_1m") or 0.0), 4)
         else:
             prev_pr = prev.get("pricing") or {}
             pin = float(prev_pr.get("prompt_per_m") or 0.0)
             pout = float(prev_pr.get("completion_per_m") or 0.0)
             p_cache = float(prev_pr.get("cache_read_per_m") or round(pin * 0.1, 4))
+            p_cache_write = float(prev_pr.get("cache_write_per_m") or 0.0)
 
         is_free = bool(spec.get("force_free") or mid.endswith(":free") or (or_rec is not None and pin == 0.0 and pout == 0.0))
 
@@ -534,64 +925,75 @@ def _reconcile_live_sources(
         elif open_weights and cls_label == "Frontier":
             cls_label = "Open-Source"
 
-        records.append(
-            {
-                "id": mid,
-                "name": spec["name"],
-                "provider": spec["provider"],
-                "provider_family": spec["family"],
-                "openrouter_slug": mid,
-                "classification": cls_label,
-                "frontier_tier": "Tier 1 (0% to -5%)",  # computed below dynamically vs peak
-                "frontier_delta_pct": 0.0,
-                "context_window": _format_ctx_str(ctx_tokens),
-                "context_tokens": ctx_tokens,
-                "open_weights": open_weights,
-                "scores": {
-                    "intelligence_index": round(aa_intel, 1),
-                    "coding_power": int(code_signal),
-                    "code_arena_elo": int(elo),
-                    "stem_accuracy_pct": float(stem),
-                },
-                "aa_metrics": {
-                    "aa_rank": (aa_obj or {}).get("aa_rank"),
-                    "cost_per_task_usd": (aa_obj or {}).get("cost_per_task_usd"),
-                    "speed_tok_s": (aa_obj or {}).get("speed_tok_s"),
-                    "latency_s": (aa_obj or {}).get("latency_s"),
-                    "release_date": (md_obj or {}).get("release_date"),
-                    "aa_url": (aa_obj or {}).get("aa_url") or f"https://artificialanalysis.ai/models/{spec['aa']}",
-                },
-                "pricing": {
-                    "prompt_per_m": pin,
-                    "completion_per_m": pout,
-                    "cache_read_per_m": p_cache,
-                    "batch_prompt_per_m": round(pin * 0.5, 4),
-                    "is_free": is_free,
-                },
-                "quota_and_access": spec["quota"],
-                "fact_check": {
-                    "is_verified": len(src_list) >= 2,
-                    "status": f"Tri-Source Concordance ({' + '.join(src_list)})" if len(src_list) >= 3 else (
-                        f"Dual-Source Verified ({' + '.join(src_list)})" if len(src_list) == 2 else (
-                            f"Verified via {src_list[0]}" if src_list else "Offline Snapshot"
-                        )
-                    ),
-                    "pricing_concordance": f"OpenRouter Live (${pin:g}/${pout:g} per 1M)" if or_rec else ("100% Free Tier" if is_free else "Models.dev / Cached"),
-                    "context_concordance": f"{_format_ctx_str(ctx_tokens)} ({ctx_tokens:,} tokens)",
-                    "aa_concordance": f"AA #{aa_obj['aa_rank']} (Index {aa_intel:g})" if aa_obj else f"Derived Index {aa_intel:g}",
-                    "capabilities": {
-                        "reasoning": reasoning,
-                        "tool_call": tool_call,
-                        "structured_output": ("structured_outputs" in supported_params or True),
-                        "open_weights": open_weights,
-                        "output_limit": output_limit,
-                    },
-                    "sources": src_list or ["OpenRouter API", "Models.dev", "Artificial Analysis"],
-                },
-                "effort_simulation": _build_effort_simulation(reasoning, aa_intel),
-                **({"aa_effort_benchmarks": existing_by_id[mid]["aa_effort_benchmarks"]} if mid in existing_by_id and "aa_effort_benchmarks" in existing_by_id[mid] else {}),
-            }
+        prev_aa = prev.get("aa_metrics") or {}
+        merged_effort_bench = _merge_aa_effort_benchmarks(
+            model_id=mid,
+            aa_obj=aa_obj,
+            prev_bench=prev.get("aa_effort_benchmarks"),
+            pricing={"input": pin, "output": pout, "cache_read": p_cache, "cache_write": p_cache_write},
         )
+
+        rec = {
+            "id": mid,
+            "name": spec["name"],
+            "provider": spec["provider"],
+            "provider_family": spec["family"],
+            "openrouter_slug": mid,
+            "classification": cls_label,
+            "frontier_tier": "Tier 1 (0% to -5%)",  # computed below dynamically vs peak
+            "frontier_delta_pct": 0.0,
+            "context_window": _format_ctx_str(ctx_tokens),
+            "context_tokens": ctx_tokens,
+            "open_weights": open_weights,
+            "scores": {
+                "intelligence_index": round(aa_intel, 1),
+                "coding_power": int(code_signal),
+                "code_arena_elo": int(elo),
+                "stem_accuracy_pct": float(stem),
+            },
+            "aa_metrics": {
+                "aa_rank": (aa_obj or {}).get("aa_rank"),
+                "cost_per_task_usd": (aa_obj or {}).get("cost_per_task_usd") if (aa_obj or {}).get("cost_per_task_usd") is not None else prev_aa.get("cost_per_task_usd"),
+                "time_per_task_s": (aa_obj or {}).get("time_per_task_s") if (aa_obj or {}).get("time_per_task_s") is not None else prev_aa.get("time_per_task_s"),
+                "speed_tok_s": (aa_obj or {}).get("speed_tok_s") if (aa_obj or {}).get("speed_tok_s") is not None else prev_aa.get("speed_tok_s"),
+                "latency_s": (aa_obj or {}).get("latency_s") if (aa_obj or {}).get("latency_s") is not None else prev_aa.get("latency_s"),
+                "ttft_s": (aa_obj or {}).get("ttft_s") if (aa_obj or {}).get("ttft_s") is not None else prev_aa.get("ttft_s"),
+                "release_date": (md_obj or {}).get("release_date") or prev_aa.get("release_date"),
+                "aa_url": (aa_obj or {}).get("aa_url") or f"https://artificialanalysis.ai/models/{spec['aa']}",
+            },
+            "pricing": {
+                "prompt_per_m": pin,
+                "completion_per_m": pout,
+                "cache_read_per_m": p_cache,
+                "cache_write_per_m": p_cache_write,
+                "batch_prompt_per_m": round(pin * 0.5, 4),
+                "is_free": is_free,
+            },
+            "quota_and_access": spec["quota"],
+            "fact_check": {
+                "is_verified": len(src_list) >= 2,
+                "status": f"Tri-Source Concordance ({' + '.join(src_list)})" if len(src_list) >= 3 else (
+                    f"Dual-Source Verified ({' + '.join(src_list)})" if len(src_list) == 2 else (
+                        f"Verified via {src_list[0]}" if src_list else "Offline Snapshot"
+                    )
+                ),
+                "pricing_concordance": f"OpenRouter Live (${pin:g}/${pout:g} per 1M)" if or_rec else ("100% Free Tier" if is_free else "Models.dev / Cached"),
+                "context_concordance": f"{_format_ctx_str(ctx_tokens)} ({ctx_tokens:,} tokens)",
+                "aa_concordance": f"AA #{aa_obj['aa_rank']} (Index {aa_intel:g})" if aa_obj else f"Derived Index {aa_intel:g}",
+                "capabilities": {
+                    "reasoning": reasoning,
+                    "tool_call": tool_call,
+                    "structured_output": ("structured_outputs" in supported_params or True),
+                    "open_weights": open_weights,
+                    "output_limit": output_limit,
+                },
+                "sources": src_list or ["OpenRouter API", "Models.dev", "Artificial Analysis"],
+            },
+            "effort_simulation": _build_effort_simulation(reasoning, aa_intel),
+        }
+        if merged_effort_bench:
+            rec["aa_effort_benchmarks"] = merged_effort_bench
+        records.append(rec)
 
     # Dynamic Frontier Peak Delta & 5-Tier Assignment
     peak_intel = max((r["scores"]["intelligence_index"] for r in records), default=65.0)
@@ -613,6 +1015,7 @@ def _reconcile_live_sources(
             r["frontier_tier"] = "Tier 5 (> -35%)"
 
     # Sort descending by Code Arena ELO, then Intelligence Index
+    records = apply_manual_overrides(records)
     records.sort(key=lambda x: (x["scores"]["code_arena_elo"], x["scores"]["intelligence_index"]), reverse=True)
     return records, {"discovered_new": discovered_new, "verified_3src": verified_3src, "verified_2src": verified_2src}
 
@@ -675,7 +1078,10 @@ def sync_multi_site_ai(offline: bool = False) -> tuple[dict[str, Any], dict[str,
     LIVE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     (LIVE_CACHE_DIR / "openrouter_live.json").write_text(json.dumps(or_models), encoding="utf-8")
     (LIVE_CACHE_DIR / "modelsdev_live.json").write_text(json.dumps({"models_count": len(md_catalog.get("models", {}))}), encoding="utf-8")
-    (LIVE_CACHE_DIR / "aa_parsed_live.json").write_text(json.dumps(aa_rows, indent=2), encoding="utf-8")
+    aa_summary_only = {k: {fk: fv for fk, fv in v.items() if fk != "variants"} for k, v in aa_rows.items()}
+    aa_variants_only = {k: v["variants"] for k, v in aa_rows.items() if v.get("variants")}
+    (LIVE_CACHE_DIR / "aa_parsed_live.json").write_text(json.dumps(aa_summary_only, indent=2), encoding="utf-8")
+    (LIVE_CACHE_DIR / "aa_variants_live.json").write_text(json.dumps(aa_variants_only, indent=2), encoding="utf-8")
 
     _update_refresh_status(stage="reconcile", current=4, total=4, pct=90, message="Reconciling tri-source telemetry & compiling SQLite...")
     records, extra = _reconcile_live_sources(or_models, md_catalog, aa_rows, existing_by_id)
@@ -723,6 +1129,7 @@ def apply_ai_update(data: dict[str, Any]) -> None:
         "id", "name", "provider", "classification", "frontier_tier", "frontier_delta_pct",
         "context_window", "intelligence_index", "coding_power", "code_arena_elo",
         "stem_accuracy_pct", "prompt_per_m", "completion_per_m", "cache_read_per_m",
+        "cache_write_per_m", "cost_per_task_usd", "time_per_task_s", "effort_variants_count",
         "is_free", "open_weights", "aa_rank", "speed_tok_s", "fact_check_status", "quota_and_access",
     ]
     with open(AI_CSV, "w", encoding="utf-8", newline="") as f:
@@ -732,6 +1139,7 @@ def apply_ai_update(data: dict[str, Any]) -> None:
             sc = m.get("scores") or {}
             pr = m.get("pricing") or {}
             aa = m.get("aa_metrics") or {}
+            eff_vars = (m.get("aa_effort_benchmarks") or {}).get("variants") or []
             writer.writerow(
                 {
                     "id": m.get("id"),
@@ -748,6 +1156,10 @@ def apply_ai_update(data: dict[str, Any]) -> None:
                     "prompt_per_m": pr.get("prompt_per_m"),
                     "completion_per_m": pr.get("completion_per_m"),
                     "cache_read_per_m": pr.get("cache_read_per_m"),
+                    "cache_write_per_m": pr.get("cache_write_per_m") or 0.0,
+                    "cost_per_task_usd": aa.get("cost_per_task_usd") if aa.get("cost_per_task_usd") is not None else "",
+                    "time_per_task_s": aa.get("time_per_task_s") if aa.get("time_per_task_s") is not None else "",
+                    "effort_variants_count": len(eff_vars),
                     "is_free": pr.get("is_free"),
                     "open_weights": m.get("open_weights"),
                     "aa_rank": aa.get("aa_rank") or "",

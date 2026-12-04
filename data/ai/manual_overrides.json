@@ -1,0 +1,5 @@
+{
+  "description": "Manual model additions and per-effort overrides preserved across live multi_site_ai.py syncs.",
+  "overrides": {},
+  "models": []
+}

@@ -176,7 +176,7 @@ flowchart TB
   * `web/index.html :: resolveTargetTab`
 
 ## 4. Recipes: How to Add New Things Safely
-* **To add an AI model:** append it to the `models` array in `data/ai/models_master.json` with `scores`, `pricing` and `classification`, run `python src/db_export.py`, then re-run the AI smoke command in root `AGENTS.md`.
+* **To add or override an AI model / effort variant:** run `python src/ai_explorer.py --upsert-id <id> --set-effort <tier> ... --apply-overrides` (persists to `data/ai/manual_overrides.json` across refreshes), or run `python src/scrapers/multi_site_ai.py --live --apply` and re-run the AI smoke command in root `AGENTS.md`.
 * **To add a game or a benchmark run:** append the record to `data/games/games.json`, mirror it into `data/games/games.js` and `web/games/data/games.js`, fill all 8 ladder GPUs in `data/games/benchmarks.csv`, then rebuild with `python src/db_export.py` so the `pc` joins pick it up.
 * **To add a PC part:** insert it into the matching category array in `data/pc/pc.json`, then run `python src/db_export.py` and `python src/db_verify.py --domain pc`.
 * **To rename a domain label or add an alias:** edit `display_name`, `short_label`, `unit_label`, `aliases` or `group` in `data/registry.json`; the portal, `/api/status`, `/api/domains` and `/api/domain/<alias>` all follow.

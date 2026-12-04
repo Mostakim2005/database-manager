@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLM Effort &amp; Efficiency Explorer Shell — Database Manager</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182133;
+      --border: #27344a;
+      --text: #e8eef8;
+      --muted: #93a4bf;
+      --accent: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px 22px 36px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+    .shell { max-width: 1420px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+    }
+    .header-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .hero-gradient {
+      font-size: 21px; font-weight: 800; letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #7dd3fc, #34d399 55%, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .pill-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(52, 211, 153, 0.14); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35);
+      margin-left: 8px; vertical-align: middle;
+    }
+    .sub-line { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); text-decoration: none;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #7dd3fc; }
+    .btn-amber { border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; }
+    .kpi-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 18px; font-weight: 800; margin: 3px 0 2px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); }
+
+    .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.35px; color: var(--muted); }
+    .input, .select {
+      width: 100%; padding: 6px 9px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 12.5px;
+    }
+    .chip-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+    .chip-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-right: 4px; }
+    .chip {
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: #7dd3fc; }
+
+    .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chart-box { position: relative; width: 100%; height: 420px; }
+    .weights-strip { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; }
+    .weights-strip input[type="number"] { width: 68px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; cursor: pointer; user-select: none; }
+    th:hover { color: var(--accent); }
+    tr.data-row:hover { background: rgba(56, 189, 248, 0.06); }
+    tr.is-base { background: rgba(56, 189, 248, 0.13); }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+    .tag-pareto { background: rgba(52, 211, 153, 0.16); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .tag-base { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .tag-effort { background: rgba(167, 139, 250, 0.16); color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.35); }
+    .pos { color: var(--emerald); }
+    .neg { color: var(--rose); }
+    .muted { color: var(--muted); }
+
+    dialog {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; max-width: 620px; width: 92vw; padding: 18px 20px;
+    }
+    dialog::backdrop { background: rgba(4, 7, 14, 0.72); }
+    .modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+  </style>
+  <script src="../vendor/chart.umd.min.js"></script>
+  <!-- __LLM_INJECT_DATA__ -->
+</head>
+<body>
+  <main class="shell">
+    <header class="card">
+      <div class="header-row">
+        <div>
+          <div>
+            <span class="hero-gradient">LLM Effort &amp; Efficiency Explorer</span>
+            <span class="pill-badge" id="sourceBadge">Database Manager Live</span>
+          </div>
+          <div class="sub-line" id="subLine">Loading AI model effort variants...</div>
+        </div>
+        <div class="btn-row">
+          <a class="btn" href="../index.html" id="backLink">&larr; AI Matrix</a>
+          <button type="button" class="btn btn-amber" id="btnOpenAddModal">+ Add / Edit Model Variant</button>
+          <button type="button" class="btn" id="btnExportJson">&darr; Export Filtered JSON</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="Comparison Highlights">
+      <div class="kpi">
+        <div class="kpi-lbl">Selected Base Model (1.00&times;)</div>
+        <div class="kpi-val" style="color: var(--accent)" id="kpiBaseName">—</div>
+        <div class="kpi-sub" id="kpiBaseMeta">Select any row or dropdown item as baseline</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Top Pareto Value-per-$</div>
+        <div class="kpi-val" style="color: var(--emerald)" id="kpiTopValue">—</div>
+        <div class="kpi-sub" id="kpiTopValueSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Highest Intelligence</div>
+        <div class="kpi-val" style="color: var(--violet)" id="kpiTopIntel">—</div>
+        <div class="kpi-sub" id="kpiTopIntelSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Lowest Cost/Task</div>
+        <div class="kpi-val" style="color: var(--amber)" id="kpiLowestCost">—</div>
+        <div class="kpi-sub" id="kpiLowestCostSub">—</div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Filters and Baseline Controls">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="searchInput">Filter Models / IDs</label>
+          <input class="input" id="searchInput" type="search" placeholder="e.g. hydrogen, neon, sonnet, glm, mimo..." />
+        </div>
+        <div class="field">
+          <label for="baseSelect">Baseline Model (for % Deltas)</label>
+          <select class="select" id="baseSelect"></select>
+        </div>
+        <div class="field">
+          <label for="providerSelect">Provider</label>
+          <select class="select" id="providerSelect"><option value="">All Providers</option></select>
+        </div>
+        <div class="field">
+          <label for="minIntelInput">Min AA Index</label>
+          <input class="input" id="minIntelInput" type="number" step="1" min="0" max="100" placeholder="0" />
+        </div>
+        <div class="field">
+          <label for="maxCostInput">Max $/Task</label>
+          <input class="input" id="maxCostInput" type="number" step="0.1" min="0" placeholder="Any" />
+        </div>
+      </div>
+
+      <div class="chip-bar" id="effortChips">
+        <span class="chip-label">Effort:</span>
+      </div>
+
+      <div class="weights-strip">
+        <strong>Blended $/1M Weights:</strong>
+        <label for="wIn">Input</label><input id="wIn" type="number" step="0.05" min="0" value="0.70" />
+        <label for="wOut">Output</label><input id="wOut" type="number" step="0.05" min="0" value="0.20" />
+        <label for="wCr">Cache Read</label><input id="wCr" type="number" step="0.01" min="0" value="0.08" />
+        <label for="wCw">Cache Write</label><input id="wCw" type="number" step="0.01" min="0" value="0.02" />
+        <button type="button" class="btn" id="btnParetoOnly">Pareto Optimal Only</button>
+        <button type="button" class="btn" id="btnConcreteOnly">Concrete AA Effort Only</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Interactive Charts">
+      <div class="chart-head">
+        <div class="tabs" role="tablist" id="chartTabs">
+          <button type="button" class="btn active" role="tab" aria-selected="true" data-tab="pareto">Pareto Frontier</button>
+          <button type="button" class="btn" role="tab" aria-selected="false" data-tab="bar">Bar Comparison</button>
+          <button type="button" class="btn" role="tab" aria-selected="false" data-tab="effort">Effort Scaling Curves</button>
+          <button type="button" class="btn" role="tab" aria-selected="false" data-tab="delta">% Delta vs Base</button>
+          <button type="button" class="btn" role="tab" aria-selected="false" data-tab="ratios">Custom Ratios &amp; Axes</button>
+          <button type="button" class="btn" role="tab" aria-selected="false" data-tab="tokens">Token &amp; Cache Rates</button>
+        </div>
+        <div class="btn-row" id="chartOptionsRow">
+          <label for="barMetricSelect" class="muted">Metric:</label>
+          <select class="select" id="barMetricSelect" style="width:auto;">
+            <option value="aa_index">AA Intelligence Index</option>
+            <option value="cost_per_task_usd">Cost / Task (USD)</option>
+            <option value="time_per_task_s">Task Time (s)</option>
+            <option value="speed_tok_s">Output Speed (tok/s)</option>
+            <option value="blended_price_per_m">Blended $/1M</option>
+            <option value="value_per_dollar">Value-per-Dollar (&times;)</option>
+            <option value="intel_per_dollar">AA Index per $1</option>
+            <option value="price_to_intel">Price-to-Intel ($/pt)</option>
+          </select>
+          <label for="xAxisSelect" class="muted">X:</label>
+          <select class="select" id="xAxisSelect" style="width:auto;">
+            <option value="cost_per_task_usd">Cost / Task ($)</option>
+            <option value="blended_price_per_m">Blended $/1M</option>
+            <option value="time_per_task_s">Task Time (s)</option>
+            <option value="price_out_1m">Output $/1M</option>
+          </select>
+          <label for="yAxisSelect" class="muted">Y:</label>
+          <select class="select" id="yAxisSelect" style="width:auto;">
+            <option value="aa_index">AA Intelligence Index</option>
+            <option value="speed_tok_s">Output Speed (tok/s)</option>
+            <option value="value_per_dollar">Value-per-Dollar (&times;)</option>
+            <option value="intel_per_dollar">AA Index per $</option>
+          </select>
+          <button type="button" class="btn active" id="btnLogScale">Log X-Axis</button>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="explorerCanvas"></canvas>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Sortable Comparison Table">
+      <div class="chart-head">
+        <div>
+          <strong>Variant Matrix</strong>
+          <span class="muted" id="tableCountHint"> — click any column header to sort, or "Set Base" to compare against any variant.</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Base</th>
+              <th data-sort="display_label">Model &amp; Effort</th>
+              <th data-sort="provider">Provider</th>
+              <th data-sort="aa_index">AA Index</th>
+              <th data-sort="intel_pct">Intel &Delta;%</th>
+              <th data-sort="cost_per_task_usd">$/Task</th>
+              <th data-sort="cost_pct">Cost &Delta;%</th>
+              <th data-sort="time_per_task_s">Time(s)</th>
+              <th data-sort="speed_tok_s">tok/s</th>
+              <th data-sort="blended_price_per_m">Blended $/1M</th>
+              <th data-sort="price_in_1m">In / Out / CR / CW</th>
+              <th data-sort="est_token_vol_vs_base">Tok Vol &times;</th>
+              <th data-sort="value_per_dollar">Value/$</th>
+              <th data-sort="price_to_intel">$/Intel Pt</th>
+              <th data-sort="pareto_optimal">Pareto</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="addVariantModal" aria-labelledby="modalTitle">
+    <h3 id="modalTitle" style="margin:0 0 6px;">Add or Override Model / Effort Variant (Session)</h3>
+    <p class="muted" style="margin:0 0 10px;">Injects or updates a variant immediately in this shell so you can test custom pricing, scores, or new models dynamically.</p>
+    <div class="modal-grid">
+      <div class="field"><label for="mName">Model Name</label><input class="input" id="mName" placeholder="e.g. Custom Model Alpha" /></div>
+      <div class="field"><label for="mProvider">Provider</label><input class="input" id="mProvider" placeholder="e.g. Google" /></div>
+      <div class="field"><label for="mEffort">Effort Level</label><input class="input" id="mEffort" value="medium" /></div>
+      <div class="field"><label for="mIntel">AA Intelligence Index</label><input class="input" id="mIntel" type="number" step="0.1" value="50.0" /></div>
+      <div class="field"><label for="mCostTask">Cost per Task ($)</label><input class="input" id="mCostTask" type="number" step="0.01" value="1.20" /></div>
+      <div class="field"><label for="mTimeTask">Time per Task (s)</label><input class="input" id="mTimeTask" type="number" step="1" value="300" /></div>
+      <div class="field"><label for="mSpeed">Output Speed (tok/s)</label><input class="input" id="mSpeed" type="number" step="1" value="110" /></div>
+      <div class="field"><label for="mIn">Input $/1M</label><input class="input" id="mIn" type="number" step="0.01" value="1.5" /></div>
+      <div class="field"><label for="mOut">Output $/1M</label><input class="input" id="mOut" type="number" step="0.01" value="7.5" /></div>
+      <div class="field"><label for="mCr">Cache Read $/1M</label><input class="input" id="mCr" type="number" step="0.001" value="0.075" /></div>
+      <div class="field"><label for="mCw">Cache Write $/1M</label><input class="input" id="mCw" type="number" step="0.001" value="0.0" /></div>
+    </div>
+    <div class="btn-row" style="justify-content: flex-end; margin-top: 10px;">
+      <button type="button" class="btn" id="btnCancelModal">Cancel</button>
+      <button type="button" class="btn active" id="btnSaveModal">Apply to Explorer</button>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      const PROVIDER_COLORS = {
+        Google: '#34d399', Anthropic: '#f59e0b', OpenAI: '#38bdf8', DeepSeek: '#818cf8',
+        'Z.ai': '#ec4899', Alibaba: '#f97316', Tencent: '#2dd4bf', Xiaomi: '#a3e635',
+        Moonshot: '#c084fc', xAI: '#f43f5e', Meta: '#60a5fa', Custom: '#fde047'
+      };
+      const EFFORT_ORDER = ['all', 'non-reasoning', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'default'];
+
+      const state = {
+        rawVariants: [],
+        filtered: [],
+        baseKey: null,
+        activeTab: 'pareto',
+        effortFilter: 'all',
+        paretoOnly: false,
+        concreteOnly: false,
+        useLog: true,
+        sortCol: 'aa_index',
+        sortAsc: false,
+        chart: null,
+      };
+
+      function pColor(provider) { return PROVIDER_COLORS[provider] || '#94a3b8'; }
+      function normEffort(e) {
+        const s = String(e || 'default').toLowerCase().trim();
+        if (s === 'ultra' || s === 'ultra_high' || s === 'extra-high') return 'xhigh';
+        return s;
+      }
+      function fmtEffort(e) {
+        if (e === 'xhigh') return 'XHigh';
+        if (e === 'non-reasoning') return 'Non-Reasoning';
+        return e.charAt(0).toUpperCase() + e.slice(1);
+      }
+      function getWeights() {
+        return [
+          parseFloat(document.getElementById('wIn').value) || 0,
+          parseFloat(document.getElementById('wOut').value) || 0,
+          parseFloat(document.getElementById('wCr').value) || 0,
+          parseFloat(document.getElementById('wCw').value) || 0,
+        ];
+      }
+      function calcBlended(v, w) {
+        const sum = w[0] + w[1] + w[2] + w[3];
+        if (sum <= 0) return 0;
+        return ((w[0] * (v.price_in_1m || 0)) + (w[1] * (v.price_out_1m || 0)) + (w[2] * (v.cache_read_1m || 0)) + (w[3] * (v.cache_write_1m || 0))) / sum;
+      }
+
+      function flattenFromModels(models) {
+        const rows = [];
+        for (const m of models || []) {
+          if (!m || !m.id) continue;
+          const sc = m.scores || {};
+          const pr = m.pricing || {};
+          const aa = m.aa_metrics || {};
+          const bIn = Number(pr.prompt_per_m || 0);
+          const bOut = Number(pr.completion_per_m || 0);
+          const bCr = Number(pr.cache_read_per_m || 0);
+          const bCw = Number(pr.cache_write_per_m || 0);
+          const bIntel = Number(sc.intelligence_index || 0);
+          const eb = (m.aa_effort_benchmarks && Array.isArray(m.aa_effort_benchmarks.variants) && m.aa_effort_benchmarks.variants.length)
+            ? m.aa_effort_benchmarks.variants
+            : [{ effort: 'default', is_default: true, is_synthetic: true, aa_index: bIntel, eval_cost_usd: aa.cost_per_task_usd, time_per_task_s: aa.time_per_task_s, speed_tok_s: aa.speed_tok_s }];
+          for (const v of eb) {
+            const eff = normEffort(v.effort);
+            const effLbl = fmtEffort(eff);
+            const pin = v.price_in_1m != null ? Number(v.price_in_1m) : bIn;
+            const pout = v.price_out_1m != null ? Number(v.price_out_1m) : bOut;
+            const pcr = v.cache_read_1m != null ? Number(v.cache_read_1m) : bCr;
+            const pcw = v.cache_write_1m != null ? Number(v.cache_write_1m) : bCw;
+            rows.push({
+              key: `${m.id}:${eff}`,
+              model_id: m.id,
+              name: m.name || m.id,
+              display_label: eff === 'default' ? (m.name || m.id) : `${m.name || m.id} (${effLbl})`,
+              provider: m.provider || 'Unknown',
+              effort: eff,
+              effort_label: effLbl,
+              is_concrete: !v.is_synthetic,
+              aa_index: v.aa_index != null ? Number(v.aa_index) : bIntel,
+              cost_per_task_usd: v.eval_cost_usd != null ? Number(v.eval_cost_usd) : null,
+              time_per_task_s: v.time_per_task_s != null ? Number(v.time_per_task_s) : null,
+              speed_tok_s: v.speed_tok_s != null ? Number(v.speed_tok_s) : null,
+              price_in_1m: pin,
+              price_out_1m: pout,
+              cache_read_1m: pcr,
+              cache_write_1m: pcw,
+              blended_price_per_m: 0,
+            });
+          }
+        }
+        return rows;
+      }
+
+      async function boot() {
+        const injected = window.__LLM_SHELL_DATA__;
+        if (injected && Array.isArray(injected.variants)) {
+          state.rawVariants = injected.variants.map(v => ({ ...v }));
+          state.baseKey = injected.base_key || null;
+          if (injected.initial_chart) state.activeTab = injected.initial_chart;
+          if (Array.isArray(injected.weights) && injected.weights.length === 4) {
+            ['wIn', 'wOut', 'wCr', 'wCw'].forEach((id, idx) => { document.getElementById(id).value = injected.weights[idx]; });
+          }
+          document.getElementById('sourceBadge').textContent = 'Injected Snapshot';
+          document.getElementById('backLink').style.display = 'none';
+        } else {
+          let payload = null;
+          for (const url of ['/api/ai', '../../../data/ai/models_master.json']) {
+            try {
+              const r = await fetch(url, { cache: 'no-store' });
+              if (r.ok) { payload = await r.json(); break; }
+            } catch (_) {}
+          }
+          if (!payload) {
+            document.getElementById('subLine').textContent = 'Failed to load models_master.json. Run Database Manager server or use ai_explorer.py --render-html.';
+            return;
+          }
+          const models = Array.isArray(payload) ? payload : (payload.models || []);
+          state.rawVariants = flattenFromModels(models);
+        }
+
+        if (!state.baseKey) {
+          const defBase = state.rawVariants.find(v => v.key.toLowerCase().includes('gemini-4-hydrogen:medium')) || state.rawVariants[0];
+          state.baseKey = defBase ? defBase.key : null;
+        }
+        populateSelectors();
+        syncTabsUi();
+        recomputeAndRender();
+      }
+
+      function populateSelectors() {
+        const provSel = document.getElementById('providerSelect');
+        const curProv = provSel.value;
+        while (provSel.options.length > 1) provSel.remove(1);
+        [...new Set(state.rawVariants.map(v => v.provider))].sort().forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p; opt.textContent = p;
+          provSel.appendChild(opt);
+        });
+        provSel.value = curProv;
+
+        const baseSel = document.getElementById('baseSelect');
+        baseSel.textContent = '';
+        [...state.rawVariants].sort((a, b) => b.aa_index - a.aa_index).forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.key;
+          opt.textContent = `${v.display_label} (AA ${v.aa_index.toFixed(1)}, $${v.cost_per_task_usd != null ? v.cost_per_task_usd.toFixed(2) : '--'})`;
+          baseSel.appendChild(opt);
+        });
+        if (state.baseKey) baseSel.value = state.baseKey;
+
+        const chipBar = document.getElementById('effortChips');
+        while (chipBar.children.length > 1) chipBar.removeChild(chipBar.lastChild);
+        const availEfforts = new Set(state.rawVariants.map(v => v.effort));
+        EFFORT_ORDER.filter(e => e === 'all' || availEfforts.has(e)).forEach(eff => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip' + (state.effortFilter === eff ? ' active' : '');
+          btn.textContent = eff === 'all' ? 'All Efforts' : fmtEffort(eff);
+          btn.addEventListener('click', () => {
+            state.effortFilter = eff;
+            populateSelectors();
+            recomputeAndRender();
+          });
+          chipBar.appendChild(btn);
+        });
+      }
+
+      function recomputeAndRender() {
+        const w = getWeights();
+        const qTerms = document.getElementById('searchInput').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+        const provF = document.getElementById('providerSelect').value;
+        const minIntel = parseFloat(document.getElementById('minIntelInput').value);
+        const maxCost = parseFloat(document.getElementById('maxCostInput').value);
+
+        state.rawVariants.forEach(v => { v.blended_price_per_m = calcBlended(v, w); });
+
+        let list = state.rawVariants.filter(v => {
+          if (qTerms.length) {
+            const hay = `${v.key} ${v.name} ${v.display_label} ${v.provider}`.toLowerCase();
+            if (!qTerms.some(t => hay.includes(t))) return false;
+          }
+          if (provF && v.provider !== provF) return false;
+          if (state.effortFilter !== 'all' && v.effort !== state.effortFilter) return false;
+          if (state.concreteOnly && !v.is_concrete) return false;
+          if (!Number.isNaN(minIntel) && v.aa_index < minIntel) return false;
+          if (!Number.isNaN(maxCost) && (v.cost_per_task_usd == null || v.cost_per_task_usd > maxCost)) return false;
+          return true;
+        });
+
+        // Pareto frontier on current filtered set
+        const costed = list.filter(v => v.cost_per_task_usd != null && v.cost_per_task_usd > 0);
+        const pKeys = new Set();
+        for (const v of costed) {
+          const dom = costed.some(o => o.key !== v.key && o.aa_index >= v.aa_index && o.cost_per_task_usd <= v.cost_per_task_usd && (o.aa_index > v.aa_index || o.cost_per_task_usd < v.cost_per_task_usd));
+          if (!dom) pKeys.add(v.key);
+        }
+
+        const base = state.rawVariants.find(v => v.key === state.baseKey) || list[0] || state.rawVariants[0];
+        const bIntel = (base && base.aa_index) || 40;
+        const bCost = (base && base.cost_per_task_usd) || 1;
+        const bBlend = (base && base.blended_price_per_m) || 1;
+
+        list = list.map(v => {
+          const cost = v.cost_per_task_usd;
+          const intelPct = bIntel > 0 ? ((v.aa_index / bIntel) - 1) * 100 : null;
+          const costMult = (cost != null && bCost > 0) ? (cost / bCost) : null;
+          const costPct = costMult != null ? (costMult - 1) * 100 : null;
+          const blendMult = bBlend > 0 ? (v.blended_price_per_m / bBlend) : null;
+          const tokVol = (costMult != null && blendMult && blendMult > 0) ? (costMult / blendMult) : null;
+          const valPerDollar = (bIntel > 0 && costMult && costMult > 0) ? ((v.aa_index / bIntel) / costMult) : null;
+          const intelPerDollar = (cost != null && cost > 0) ? (v.aa_index / cost) : null;
+          const priceToIntel = (cost != null && v.aa_index > 0) ? (cost / v.aa_index) : null;
+          return {
+            ...v,
+            pareto_optimal: pKeys.has(v.key),
+            intel_pct: intelPct,
+            cost_mult: costMult,
+            cost_pct: costPct,
+            est_token_vol_vs_base: tokVol,
+            value_per_dollar: valPerDollar,
+            intel_per_dollar: intelPerDollar,
+            price_to_intel: priceToIntel,
+          };
+        });
+
+        if (state.paretoOnly) list = list.filter(v => v.pareto_optimal);
+
+        list.sort((a, b) => {
+          const av = a[state.sortCol];
+          const bv = b[state.sortCol];
+          if (av == null && bv == null) return 0;
+          if (av == null) return 1;
+          if (bv == null) return -1;
+          if (typeof av === 'string') return state.sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+          return state.sortAsc ? (av - bv) : (bv - av);
+        });
+
+        state.filtered = list;
+        document.getElementById('subLine').textContent =
+          `Showing ${list.length} of ${state.rawVariants.length} variants · Base: ${base ? base.display_label : 'None'}`;
+        renderKpis(base, list);
+        renderTable(base, list);
+        renderChart(base, list);
+      }
+
+      function renderKpis(base, list) {
+        document.getElementById('kpiBaseName').textContent = base ? base.display_label : '—';
+        document.getElementById('kpiBaseMeta').textContent = base
+          ? `AA ${base.aa_index.toFixed(1)} · $${base.cost_per_task_usd != null ? base.cost_per_task_usd.toFixed(2) : '--'}/task · Blended $${base.blended_price_per_m.toFixed(2)}/1M`
+          : '—';
+
+        const byVal = [...list].filter(v => v.value_per_dollar != null && v.pareto_optimal).sort((a, b) => b.value_per_dollar - a.value_per_dollar);
+        const topV = byVal[0];
+        document.getElementById('kpiTopValue').textContent = topV ? `${topV.display_label} (${topV.value_per_dollar.toFixed(2)}x)` : '—';
+        document.getElementById('kpiTopValueSub').textContent = topV ? `AA ${topV.aa_index.toFixed(1)} at $${topV.cost_per_task_usd.toFixed(2)}/task` : 'No costed Pareto variants';
+
+        const byIntel = [...list].sort((a, b) => b.aa_index - a.aa_index);
+        const topI = byIntel[0];
+        document.getElementById('kpiTopIntel').textContent = topI ? `${topI.display_label} (${topI.aa_index.toFixed(1)})` : '—';
+        document.getElementById('kpiTopIntelSub').textContent = topI && topI.cost_per_task_usd != null ? `$${topI.cost_per_task_usd.toFixed(2)}/task (${topI.intel_pct >= 0 ? '+' : ''}${topI.intel_pct.toFixed(1)}% vs base)` : '—';
+
+        const byCost = [...list].filter(v => v.cost_per_task_usd != null).sort((a, b) => a.cost_per_task_usd - b.cost_per_task_usd);
+        const lowC = byCost[0];
+        document.getElementById('kpiLowestCost').textContent = lowC ? `${lowC.display_label} ($${lowC.cost_per_task_usd.toFixed(2)})` : '—';
+        document.getElementById('kpiLowestCostSub').textContent = lowC ? `AA ${lowC.aa_index.toFixed(1)} · ${lowC.speed_tok_s != null ? lowC.speed_tok_s.toFixed(0) + ' tok/s' : '--'}` : '—';
+      }
+
+      function td(text, cls) {
+        const el = document.createElement('td');
+        if (cls) el.className = cls;
+        el.textContent = text;
+        return el;
+      }
+
+      function renderTable(base, list) {
+        const tbody = document.getElementById('matrixBody');
+        tbody.textContent = '';
+        document.getElementById('tableCountHint').textContent = ` — ${list.length} rows (click headers to sort)`;
+
+        for (const v of list) {
+          const tr = document.createElement('tr');
+          const isBase = base && v.key === base.key;
+          tr.className = 'data-row' + (isBase ? ' is-base' : '');
+
+          const baseCell = document.createElement('td');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn' + (isBase ? ' active' : '');
+          btn.style.padding = '2px 7px';
+          btn.style.fontSize = '11px';
+          btn.textContent = isBase ? 'Base' : 'Set';
+          btn.addEventListener('click', () => {
+            state.baseKey = v.key;
+            document.getElementById('baseSelect').value = v.key;
+            recomputeAndRender();
+          });
+          baseCell.appendChild(btn);
+          tr.appendChild(baseCell);
+
+          const nameCell = document.createElement('td');
+          nameCell.style.fontWeight = '700';
+          nameCell.textContent = v.name + ' ';
+          const effTag = document.createElement('span');
+          effTag.className = 'tag tag-effort';
+          effTag.textContent = v.effort_label;
+          nameCell.appendChild(effTag);
+          tr.appendChild(nameCell);
+
+          tr.appendChild(td(v.provider, 'muted'));
+          tr.appendChild(td(v.aa_index.toFixed(1)));
+          tr.appendChild(td(v.intel_pct != null ? `${v.intel_pct >= 0 ? '+' : ''}${v.intel_pct.toFixed(1)}%` : '--', v.intel_pct >= 0 ? 'pos' : 'neg'));
+          tr.appendChild(td(v.cost_per_task_usd != null ? `$${v.cost_per_task_usd.toFixed(2)}` : '--'));
+          tr.appendChild(td(v.cost_pct != null ? `${v.cost_pct >= 0 ? '+' : ''}${v.cost_pct.toFixed(1)}%` : '--', v.cost_pct != null && v.cost_pct <= 0 ? 'pos' : 'muted'));
+          tr.appendChild(td(v.time_per_task_s != null ? `${v.time_per_task_s.toFixed(0)}s` : '--'));
+          tr.appendChild(td(v.speed_tok_s != null ? `${v.speed_tok_s.toFixed(0)}` : '--'));
+          tr.appendChild(td(`$${v.blended_price_per_m.toFixed(2)}`));
+          tr.appendChild(td(`${v.price_in_1m}/${v.price_out_1m}/${v.cache_read_1m}/${v.cache_write_1m}`, 'muted'));
+          tr.appendChild(td(v.est_token_vol_vs_base != null ? `${v.est_token_vol_vs_base.toFixed(2)}x` : '--'));
+          tr.appendChild(td(v.value_per_dollar != null ? `${v.value_per_dollar.toFixed(2)}x` : '--'));
+          tr.appendChild(td(v.price_to_intel != null ? `$${v.price_to_intel.toFixed(4)}` : '--'));
+
+          const pCell = document.createElement('td');
+          if (v.pareto_optimal) {
+            const pTag = document.createElement('span');
+            pTag.className = 'tag tag-pareto';
+            pTag.textContent = 'Pareto';
+            pCell.appendChild(pTag);
+          } else {
+            pCell.textContent = '—';
+            pCell.className = 'muted';
+          }
+          tr.appendChild(pCell);
+          tbody.appendChild(tr);
+        }
+      }
+
+      function renderChart(base, list) {
+        if (typeof Chart === 'undefined') return;
+        const canvas = document.getElementById('explorerCanvas');
+        if (state.chart) {
+          state.chart.destroy();
+          state.chart = null;
+        }
+        const ctx = canvas.getContext('2d');
+        const tab = state.activeTab;
+
+        if (tab === 'pareto' || tab === 'ratios') {
+          const xField = tab === 'pareto' ? 'cost_per_task_usd' : document.getElementById('xAxisSelect').value;
+          const yField = tab === 'pareto' ? 'aa_index' : document.getElementById('yAxisSelect').value;
+          const pts = list.filter(v => v[xField] != null && v[yField] != null && (!state.useLog || v[xField] > 0));
+          const paretoPts = pts.filter(v => v.pareto_optimal).sort((a, b) => a[xField] - b[xField]);
+          const datasets = [];
+          if (tab === 'pareto' && paretoPts.length > 1) {
+            datasets.push({
+              type: 'line',
+              label: 'Pareto Frontier',
+              data: paretoPts.map(v => ({ x: v[xField], y: v[yField] })),
+              borderColor: '#fbbf24',
+              borderWidth: 2,
+              borderDash: [5, 4],
+              pointRadius: 0,
+              fill: false,
+            });
+          }
+          const byProv = {};
+          for (const v of pts) (byProv[v.provider] ||= []).push(v);
+          for (const [prov, arr] of Object.entries(byProv)) {
+            datasets.push({
+              label: prov,
+              data: arr.map(v => ({ x: v[xField], y: v[yField], raw: v })),
+              backgroundColor: pColor(prov),
+              borderColor: arr.map(v => v.pareto_optimal ? '#fbbf24' : '#0b0f17'),
+              borderWidth: arr.map(v => v.pareto_optimal ? 2.5 : 1),
+              pointRadius: arr.map(v => (base && v.key === base.key) ? 9 : (v.pareto_optimal ? 7 : 5)),
+            });
+          }
+          state.chart = new Chart(ctx, {
+            type: 'scatter',
+            data: { datasets },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: {
+                  type: state.useLog ? 'logarithmic' : 'linear',
+                  title: { display: true, text: xField, color: '#93a4bf' },
+                  ticks: { color: '#93a4bf' },
+                  grid: { color: 'rgba(148,163,184,0.12)' },
+                },
+                y: {
+                  title: { display: true, text: yField, color: '#93a4bf' },
+                  ticks: { color: '#93a4bf' },
+                  grid: { color: 'rgba(148,163,184,0.12)' },
+                },
+              },
+              plugins: {
+                legend: { labels: { color: '#e8eef8' } },
+                tooltip: {
+                  callbacks: {
+                    label: (c) => {
+                      const r = c.raw && c.raw.raw;
+                      if (!r) return '';
+                      const ip = r.intel_pct != null ? `${r.intel_pct >= 0 ? '+' : ''}${r.intel_pct.toFixed(1)}%` : '--';
+                      const cp = r.cost_pct != null ? `${r.cost_pct >= 0 ? '+' : ''}${r.cost_pct.toFixed(1)}%` : '--';
+                      return `${r.display_label}: AA=${r.aa_index}, $${r.cost_per_task_usd}/task, ${r.time_per_task_s || '--'}s (vs base: ${ip} intel, ${cp} cost)`;
+                    },
+                  },
+                },
+              },
+            },
+          });
+          return;
+        }
+
+        if (tab === 'effort') {
+          const effSeq = ['non-reasoning', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+          const byModel = {};
+          for (const v of list) {
+            if (!effSeq.includes(v.effort)) continue;
+            (byModel[v.model_id] ||= { name: v.name, provider: v.provider, map: {} }).map[v.effort] = v.aa_index;
+          }
+          const multi = Object.values(byModel).filter(m => Object.keys(m.map).length >= 2).slice(0, 12);
+          state.chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels: effSeq.map(fmtEffort),
+              datasets: multi.map((m, idx) => ({
+                label: m.name,
+                data: effSeq.map(e => m.map[e] ?? null),
+                spanGaps: true,
+                borderColor: `hsl(${(idx * 47) % 360}, 78%, 62%)`,
+                backgroundColor: `hsl(${(idx * 47) % 360}, 78%, 62%)`,
+                tension: 0.2,
+              })),
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { ticks: { color: '#93a4bf' }, grid: { color: 'rgba(148,163,184,0.12)' } },
+                y: { title: { display: true, text: 'AA Intelligence Index', color: '#93a4bf' }, ticks: { color: '#93a4bf' }, grid: { color: 'rgba(148,163,184,0.12)' } },
+              },
+              plugins: { legend: { labels: { color: '#e8eef8' } } },
+            },
+          });
+          return;
+        }
+
+        if (tab === 'delta') {
+          const rows = list.filter(v => v.intel_pct != null && v.cost_pct != null).slice(0, 20);
+          state.chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: rows.map(v => v.display_label),
+              datasets: [
+                { label: '% Intel Delta vs Base', data: rows.map(v => Number(v.intel_pct.toFixed(2))), backgroundColor: '#34d399' },
+                { label: '% Cost/Task Delta vs Base', data: rows.map(v => Number(v.cost_pct.toFixed(2))), backgroundColor: '#f59e0b' },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { ticks: { color: '#93a4bf', maxRotation: 40 }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                y: { title: { display: true, text: '% Change vs Base', color: '#93a4bf' }, ticks: { color: '#93a4bf' }, grid: { color: 'rgba(148,163,184,0.12)' } },
+              },
+              plugins: { legend: { labels: { color: '#e8eef8' } } },
+            },
+          });
+          return;
+        }
+
+        if (tab === 'tokens') {
+          const rows = list.slice(0, 20);
+          state.chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: rows.map(v => v.display_label),
+              datasets: [
+                { label: 'Input $/1M', data: rows.map(v => v.price_in_1m), backgroundColor: '#38bdf8' },
+                { label: 'Output $/1M', data: rows.map(v => v.price_out_1m), backgroundColor: '#a78bfa' },
+                { label: 'Cache Read $/1M', data: rows.map(v => v.cache_read_1m), backgroundColor: '#34d399' },
+                { label: 'Cache Write $/1M', data: rows.map(v => v.cache_write_1m), backgroundColor: '#fbbf24' },
+                { label: 'Blended $/1M', data: rows.map(v => Number(v.blended_price_per_m.toFixed(3))), backgroundColor: '#fb7185' },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { ticks: { color: '#93a4bf', maxRotation: 40 }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                y: { title: { display: true, text: 'USD per 1M Tokens', color: '#93a4bf' }, ticks: { color: '#93a4bf' }, grid: { color: 'rgba(148,163,184,0.12)' } },
+              },
+              plugins: { legend: { labels: { color: '#e8eef8' } } },
+            },
+          });
+          return;
+        }
+
+        // Default 'bar'
+        const metric = document.getElementById('barMetricSelect').value;
+        const rows = list.filter(v => v[metric] != null).slice(0, 24);
+        state.chart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: rows.map(v => v.display_label),
+            datasets: [{
+              label: metric,
+              data: rows.map(v => v[metric]),
+              backgroundColor: rows.map(v => pColor(v.provider)),
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { ticks: { color: '#93a4bf', maxRotation: 40 }, grid: { color: 'rgba(148,163,184,0.08)' } },
+              y: { ticks: { color: '#93a4bf' }, grid: { color: 'rgba(148,163,184,0.12)' } },
+            },
+            plugins: { legend: { display: false } },
+          },
+        });
+      }
+
+      function syncTabsUi() {
+        document.querySelectorAll('#chartTabs [data-tab]').forEach(b => {
+          const act = b.dataset.tab === state.activeTab;
+          b.classList.toggle('active', act);
+          b.setAttribute('aria-selected', act ? 'true' : 'false');
+        });
+      }
+
+      // Wire events
+      ['searchInput', 'providerSelect', 'minIntelInput', 'maxCostInput', 'wIn', 'wOut', 'wCr', 'wCw'].forEach(id => {
+        document.getElementById(id).addEventListener('input', recomputeAndRender);
+      });
+      document.getElementById('baseSelect').addEventListener('change', e => { state.baseKey = e.target.value; recomputeAndRender(); });
+      document.getElementById('barMetricSelect').addEventListener('change', () => renderChart(state.rawVariants.find(v => v.key === state.baseKey), state.filtered));
+      document.getElementById('xAxisSelect').addEventListener('change', () => renderChart(state.rawVariants.find(v => v.key === state.baseKey), state.filtered));
+      document.getElementById('yAxisSelect').addEventListener('change', () => renderChart(state.rawVariants.find(v => v.key === state.baseKey), state.filtered));
+
+      document.getElementById('btnParetoOnly').addEventListener('click', e => {
+        state.paretoOnly = !state.paretoOnly;
+        e.currentTarget.classList.toggle('active', state.paretoOnly);
+        recomputeAndRender();
+      });
+      document.getElementById('btnConcreteOnly').addEventListener('click', e => {
+        state.concreteOnly = !state.concreteOnly;
+        e.currentTarget.classList.toggle('active', state.concreteOnly);
+        recomputeAndRender();
+      });
+      document.getElementById('btnLogScale').addEventListener('click', e => {
+        state.useLog = !state.useLog;
+        e.currentTarget.classList.toggle('active', state.useLog);
+        recomputeAndRender();
+      });
+
+      document.querySelectorAll('#chartTabs [data-tab]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.activeTab = b.dataset.tab;
+          syncTabsUi();
+          renderChart(state.rawVariants.find(v => v.key === state.baseKey), state.filtered);
+        });
+      });
+
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const col = th.dataset.sort;
+          if (state.sortCol === col) state.sortAsc = !state.sortAsc;
+          else { state.sortCol = col; state.sortAsc = ['cost_per_task_usd', 'time_per_task_s', 'blended_price_per_m', 'price_to_intel'].includes(col); }
+          recomputeAndRender();
+        });
+      });
+
+      const modal = document.getElementById('addVariantModal');
+      document.getElementById('btnOpenAddModal').addEventListener('click', () => modal.showModal());
+      document.getElementById('btnCancelModal').addEventListener('click', () => modal.close());
+      document.getElementById('btnSaveModal').addEventListener('click', () => {
+        const name = document.getElementById('mName').value.trim() || 'Custom Model';
+        const prov = document.getElementById('mProvider').value.trim() || 'Custom';
+        const eff = normEffort(document.getElementById('mEffort').value);
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const key = `${prov.toLowerCase()}/${slug}:${eff}`;
+        const rec = {
+          key,
+          model_id: `${prov.toLowerCase()}/${slug}`,
+          name,
+          display_label: `${name} (${fmtEffort(eff)})`,
+          provider: prov,
+          effort: eff,
+          effort_label: fmtEffort(eff),
+          is_concrete: true,
+          aa_index: parseFloat(document.getElementById('mIntel').value) || 0,
+          cost_per_task_usd: parseFloat(document.getElementById('mCostTask').value) || 0,
+          time_per_task_s: parseFloat(document.getElementById('mTimeTask').value) || 0,
+          speed_tok_s: parseFloat(document.getElementById('mSpeed').value) || 0,
+          price_in_1m: parseFloat(document.getElementById('mIn').value) || 0,
+          price_out_1m: parseFloat(document.getElementById('mOut').value) || 0,
+          cache_read_1m: parseFloat(document.getElementById('mCr').value) || 0,
+          cache_write_1m: parseFloat(document.getElementById('mCw').value) || 0,
+          blended_price_per_m: 0,
+        };
+        const idx = state.rawVariants.findIndex(v => v.key === key);
+        if (idx >= 0) state.rawVariants[idx] = rec; else state.rawVariants.unshift(rec);
+        modal.close();
+        populateSelectors();
+        recomputeAndRender();
+      });
+
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ base_key: state.baseKey, variants: state.filtered }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'llm-explorer-export.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

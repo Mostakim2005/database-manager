@@ -5,7 +5,7 @@
 ## AI Model Matrix Pipeline
 Subsystem entry: `[SUBSYSTEM: AI-Model-Matrix-Pipeline]`
 
-* **Plain-English Walkthrough:** Three live sources are fetched in one pass — OpenRouter for pricing and context, Models.dev for capabilities, Artificial Analysis for intelligence and speed. They are reconciled into one record per model (preserving curated `aa_effort_benchmarks` effort-sweep datasets on Gemini 4 entries), legacy generations are pruned so only strict current-gen entries survive, and the merged result is written to `data/ai/models_master.json` and compiled into `ai.sqlite`. The dashboard (`web/ai/index.html`) and dedicated Gemini 4 Matrix viewer (`web/ai/viewers/gemini4_matrix.html`) both hydrate directly from `/api/ai` (`models_master.json`) with zero duplicate JSON files.
+* **Plain-English Walkthrough:** Three live sources are fetched in one pass — OpenRouter for pricing (input, output, cache read, cache write) and context, Models.dev for capabilities, Artificial Analysis RSC payloads for concrete per-effort variants (`low`, `medium`, `high`, `xhigh`, `max`, `non-reasoning` with intelligence index, cost/task, time/task, speed, latency). They are reconciled with `data/ai/manual_overrides.json`, legacy generations are pruned so only strict current-gen entries survive, and the merged result is written to `data/ai/models_master.json` and compiled into `ai.sqlite` (`ai_models` + `ai_model_variants`). The dashboard (`web/ai/index.html`), Gemini 4 Matrix (`web/ai/viewers/gemini4_matrix.html`), and reusable Effort Explorer Shell (`web/ai/viewers/model_explorer_shell.html` / `src/ai_explorer.py`) hydrate directly from `/api/ai` (`models_master.json`) or injected snapshots with zero duplicate JSON files. Operator guide: `docs/modules/ai-runbook.md`.
 
 ```mermaid
 flowchart LR
@@ -28,16 +28,22 @@ flowchart LR
 
 * **Code Anchors:**
   * `src/scrapers/multi_site_ai.py :: sync_multi_site_ai`
+  * `src/scrapers/multi_site_ai.py :: parse_aa_rsc_variants`
   * `src/scrapers/multi_site_ai.py :: parse_aa_leaderboard`
+  * `src/scrapers/multi_site_ai.py :: apply_manual_overrides`
   * `src/scrapers/multi_site_ai.py :: start_background_ai_refresh`
   * `src/scrapers/multi_site_ai.py :: apply_ai_update`
   * `src/scrapers/multi_site_ai.py :: _build_effort_simulation`
+  * `src/ai_explorer.py :: flatten_variants`
+  * `src/ai_explorer.py :: enrich_comparisons`
+  * `src/ai_explorer.py :: render_standalone_html`
   * `src/db_export.py :: parse_context_window`
   * `src/db_export.py :: export_ai_models`
   * `web/ai/index.html :: MatrixTable`
   * `web/ai/index.html :: normalizeEffortKey`
   * `web/ai/index.html :: aiScatterLabelsPlugin`
   * `web/ai/viewers/gemini4_matrix.html :: loadCatalog`
+  * `web/ai/viewers/model_explorer_shell.html :: flattenFromModels`
   * `data/ai/models_master.json :: aa_effort_benchmarks`
 
 ## Multi-Axis Catalog Taxonomy
