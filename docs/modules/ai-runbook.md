@@ -8,7 +8,8 @@
 | :--- | :--- |
 | **Tri-source live scraper** | `src/scrapers/multi_site_ai.py` (`OpenRouter` + `Models.dev` + `Artificial Analysis` RSC variants) |
 | **Effort comparator & HTML injector** | `src/ai_explorer.py` (`flatten_variants`, `enrich_comparisons`, `render_standalone_html`) |
-| **Reusable HTML/Chart.js shell** | `web/ai/viewers/model_explorer_shell.html` |
+| **Reusable HTML/Chart.js shell** | `web/ai/viewers/model_explorer_shell.html` (family colors, Auto/Dark/Light theme, hover tooltips, Models & Columns popovers) |
+| **Cross-session explorer prefs** | `~/.local/share/llm-explorer-prefs.json` via `GET/POST /api/ai/prefs` (portal) & `/api/prefs` (Antigravity sidecar) |
 | **Manual model/effort overrides** | `data/ai/manual_overrides.json` (survives live refreshes) |
 | **Master catalog & SQLite** | `data/ai/models_master.json`, `data/ai/ai.sqlite` (`ai_models` + `ai_model_variants`) |
 | **Cross-harness `llm` plugin** | `%USERPROFILE%\.agent-templates\plugins\llm\` -> `~/.gemini/config/plugins/llm/` |

@@ -46,6 +46,61 @@ PC_CATEGORIES = (
 )
 
 
+def _explorer_prefs_path() -> Path:
+    override = os.environ.get("LLM_EXPLORER_PREFS_PATH")
+    return Path(override) if override else (Path.home() / ".local" / "share" / "llm-explorer-prefs.json")
+
+
+def _sanitize_explorer_prefs(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, Any] = {}
+    if isinstance(raw.get("hiddenItems"), list):
+        seen: set[str] = set()
+        items: list[str] = []
+        for x in raw["hiddenItems"][:5000]:
+            if isinstance(x, str) and x not in seen:
+                seen.add(x)
+                items.append(x)
+        out["hiddenItems"] = items
+    if "hiddenCols" in raw and (raw["hiddenCols"] is None or isinstance(raw["hiddenCols"], list)):
+        if raw["hiddenCols"] is None:
+            out["hiddenCols"] = None
+        else:
+            seen_c: set[str] = set()
+            cols: list[str] = []
+            for x in raw["hiddenCols"][:64]:
+                if isinstance(x, str) and x not in seen_c:
+                    seen_c.add(x)
+                    cols.append(x)
+            out["hiddenCols"] = cols
+    if raw.get("theme") in ("light", "dark", None) and "theme" in raw:
+        out["theme"] = raw["theme"]
+    if raw.get("colorBy") in ("family", "provider"):
+        out["colorBy"] = raw["colorBy"]
+    return out
+
+
+def _load_explorer_prefs() -> dict[str, Any]:
+    path = _explorer_prefs_path()
+    if not path.is_file():
+        return {}
+    try:
+        return _sanitize_explorer_prefs(json.loads(path.read_text(encoding="utf-8")))
+    except Exception:
+        return {}
+
+
+def _save_explorer_prefs(raw: Any) -> dict[str, Any]:
+    path = _explorer_prefs_path()
+    merged = {**_load_explorer_prefs(), **_sanitize_explorer_prefs(raw)}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+    return merged
+
+
 def load_pc_data() -> dict[str, Any]:
     """Load unified PC hardware, CPU, GPU, PSU, and peripheral catalog from JSON."""
     pc_json = DATA_DIR / "pc" / "pc.json"
@@ -447,6 +502,10 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json(get_ai_refresh_status())
             return
 
+        if url_path == "/api/ai/prefs":
+            self._send_json(_load_explorer_prefs())
+            return
+
         # --- Media & Adaptations Domain ---
         if url_path == "/api/media":
             qs = parse_qs(urlparse(self.path).query)
@@ -830,6 +889,10 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
         if url_path == "/api/ai/refresh/cancel":
             from scrapers.multi_site_ai import cancel_background_ai_refresh
             self._send_json(cancel_background_ai_refresh())
+            return
+
+        if url_path == "/api/ai/prefs":
+            self._send_json({"ok": True, "prefs": _save_explorer_prefs(payload)})
             return
 
         if url_path == "/api/github/refresh/repo":

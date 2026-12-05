@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <script>
-    // FOUC guard only: apply a stored theme override before first paint.
-    try { const t = localStorage.getItem('lx.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (_) {}
+    // FOUC guard only: apply disk or local theme override before first paint.
+    try {
+      const p = window.__LLM_SHELL_PREFS__;
+      const t = (p && (p.theme === 'light' || p.theme === 'dark')) ? p.theme : localStorage.getItem('lx.theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch (_) {}
   </script>
   <title>LLM Effort &amp; Efficiency Explorer — Database Manager</title>
   <style>
@@ -132,6 +136,29 @@
     }
     .notice.is-error { border-color: var(--lx-rose); }
     .notice:empty { display: none; }
+    .toast {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      z-index: 60;
+      max-width: min(360px, calc(100vw - 24px));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    }
+    .lx-tip {
+      position: fixed;
+      z-index: 1000;
+      max-width: min(290px, calc(100vw - 16px));
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--lx-border);
+      background: var(--lx-surface-2);
+      color: var(--lx-text);
+      font-size: 11px;
+      line-height: 1.38;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.30);
+      pointer-events: auto;
+    }
+    .lx-tip strong { color: var(--lx-accent-text); }
 
     /* KPI strip: compact; names wrap to two lines instead of clipping. */
     .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -257,10 +284,12 @@
     }
     .detail-bar strong { color: var(--lx-text); }
 
-    .table-wrap { overflow-x: auto; max-width: 100%; min-width: 0; }
+    .table-wrap { overflow-x: auto; max-width: 100%; min-width: 0; overflow-anchor: none; }
+    tbody { overflow-anchor: none; }
     table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
     th, td { padding: 4px 6px; border-bottom: 1px solid var(--lx-border); text-align: left; white-space: nowrap; }
     th { color: var(--lx-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.25px; }
+    th[data-tip] { cursor: help; text-decoration: underline dotted var(--lx-border); text-underline-offset: 2px; }
     th:has(> .sort-btn) { padding: 0; }
     .sort-btn {
       all: unset;
@@ -313,7 +342,7 @@
     dialog { max-width: 520px; width: 94vw; padding: 14px 16px; }
     dialog::backdrop, .pop::backdrop { background: var(--lx-backdrop); }
     .modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
-    .pop { width: min(380px, 92vw); max-height: min(78vh, 620px); padding: 10px 12px; overflow: auto; }
+    .pop { width: min(380px, 92vw); max-height: min(78vh, 620px); padding: 10px 12px; overflow: auto; overscroll-behavior: contain; }
     .pop h3 { margin: 0 0 6px; font-size: 13px; }
     .pop-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
     .check-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 2px; }
@@ -335,35 +364,36 @@
           <span class="pill-badge" id="sourceBadge">Loading…</span>
         </div>
         <div class="btn-row">
-          <button type="button" class="btn" id="btnRefreshLive" title="Pull latest live AA / OpenRouter / Models.dev">↻ Sync</button>
+          <button type="button" class="btn" id="btnRefreshLive" data-tip="Pull the latest live Artificial Analysis, OpenRouter, and Models.dev benchmarks and pricing.">↻ Sync</button>
           <a class="btn" href="../index.html" id="backLink">Matrix</a>
-          <button type="button" class="btn btn-amber" id="btnOpenAddModal">+ Add</button>
-          <button type="button" class="btn" id="btnExportJson">&darr; JSON</button>
-          <button type="button" class="btn" id="btnTheme" aria-label="Switch theme"><span aria-hidden="true" id="themeIcon">◐</span><span id="themeText">Theme</span></button>
+          <button type="button" class="btn btn-amber" id="btnOpenAddModal" data-tip="Add a custom model or temporarily override an existing variant's score, cost, or rates.">+ Add</button>
+          <button type="button" class="btn" id="btnExportJson" data-tip="Download the currently visible (filtered) variants as JSON.">&darr; JSON</button>
+          <button type="button" class="btn" id="btnTheme" aria-label="Switch theme" data-tip="Switch between Auto (follows Antigravity/OS), Dark, and Light themes."><span aria-hidden="true" id="themeIcon">◐</span><span id="themeText">Theme</span></button>
         </div>
       </div>
     </header>
 
     <div class="notice" id="notice"></div>
+    <div class="notice toast" id="toast" role="status" aria-live="polite"></div>
     <p class="sr-only" role="status" id="liveStatus"></p>
 
     <section class="kpi-grid" aria-label="Comparison highlights">
-      <div class="kpi">
+      <div class="kpi" data-tip="Baseline model (1.00×) used to calculate AA Δ%, Cost Δ%, Tok Vol, and Val/$ across all rows.">
         <div class="kpi-lbl">Base (1.00&times;)</div>
         <div class="kpi-val" style="color: var(--lx-accent-text)" id="kpiBaseName">—</div>
         <div class="kpi-sub" id="kpiBaseMeta">—</div>
       </div>
-      <div class="kpi">
+      <div class="kpi" data-tip="Pareto-optimal visible variant with the highest Value/$ ((AA ratio) ÷ ($/Task ratio)) relative to the baseline.">
         <div class="kpi-lbl">Top Pareto Val/$</div>
         <div class="kpi-val" style="color: var(--lx-emerald)" id="kpiTopValue">—</div>
         <div class="kpi-sub" id="kpiTopValueSub">—</div>
       </div>
-      <div class="kpi">
+      <div class="kpi" data-tip="Visible variant with the highest Artificial Analysis Intelligence Index.">
         <div class="kpi-lbl">Highest AA</div>
         <div class="kpi-val" style="color: var(--lx-violet)" id="kpiTopIntel">—</div>
         <div class="kpi-sub" id="kpiTopIntelSub">—</div>
       </div>
-      <div class="kpi">
+      <div class="kpi" data-tip="Visible variant with the lowest total eval cost per task in USD.">
         <div class="kpi-lbl">Lowest $/Task</div>
         <div class="kpi-val" style="color: var(--lx-amber)" id="kpiLowestCost">—</div>
         <div class="kpi-sub" id="kpiLowestCostSub">—</div>
@@ -411,8 +441,8 @@
           <label for="wOut">Out</label><input id="wOut" type="number" step="0.05" min="0" value="0.20" />
           <label for="wCr">CR</label><input id="wCr" type="number" step="0.01" min="0" value="0.08" />
           <label for="wCw">CW</label><input id="wCw" type="number" step="0.01" min="0" value="0.02" />
-          <button type="button" class="btn" id="btnParetoOnly" aria-pressed="false">Pareto Only</button>
-          <button type="button" class="btn" id="btnConcreteOnly" aria-pressed="false">Concrete AA</button>
+          <button type="button" class="btn" id="btnParetoOnly" aria-pressed="false" data-tip="Show only Pareto-optimal models (not beaten on both higher AA Index and lower $/Task).">Pareto Only</button>
+          <button type="button" class="btn" id="btnConcreteOnly" aria-pressed="false" data-tip="Hide synthetic fallback rows and keep only concrete Artificial Analysis effort benchmarks.">Concrete AA</button>
         </div>
       </details>
     </section>
@@ -420,15 +450,15 @@
     <section class="card" aria-label="Interactive charts">
       <div class="chart-head">
         <div class="tabs" role="group" aria-label="Chart type" id="chartTabs">
-          <button type="button" class="btn" aria-pressed="true" data-tab="pareto">Pareto</button>
-          <button type="button" class="btn" aria-pressed="false" data-tab="bar">Bars</button>
-          <button type="button" class="btn" aria-pressed="false" data-tab="effort">Effort</button>
-          <button type="button" class="btn" aria-pressed="false" data-tab="delta">% &Delta;</button>
-          <button type="button" class="btn" aria-pressed="false" data-tab="ratios">Ratios</button>
-          <button type="button" class="btn" aria-pressed="false" data-tab="tokens">Tokens</button>
+          <button type="button" class="btn" aria-pressed="true" data-tab="pareto" data-tip="Pareto Frontier: scatter plot of AA Intelligence vs. $/Task. The dashed line traces optimal models not beaten on both score and cost.">Pareto</button>
+          <button type="button" class="btn" aria-pressed="false" data-tab="bar" data-tip="Bars: ranked bar chart of top visible variants for the chosen metric (AA Index, $/Task, Time, tok/s, Blended $/1M, Value/$, AA/$, or $/Pt), colored by family or provider.">Bars</button>
+          <button type="button" class="btn" aria-pressed="false" data-tab="effort" data-tip="Effort Scaling: line chart tracking how each model's AA Index scales across reasoning tiers (Non-Reas → Low → Medium → High → XHigh → Max).">Effort</button>
+          <button type="button" class="btn" aria-pressed="false" data-tab="delta" data-tip="% Δ (Deltas): grouped bars comparing % Intelligence change vs. % Cost change relative to the selected baseline model.">% &Delta;</button>
+          <button type="button" class="btn" aria-pressed="false" data-tab="ratios" data-tip="Ratios: custom X/Y scatter plot pairing any cost, blend, or time metric against AA Index, tok/s, Value/$, or AA/$.">Ratios</button>
+          <button type="button" class="btn" aria-pressed="false" data-tab="tokens" data-tip="Tokens: side-by-side comparison of Input, Output, Cache Read, Cache Write, and Blended $/1M token rates.">Tokens</button>
         </div>
         <div class="chart-opts">
-          <select class="select hidden" id="barMetricSelect" aria-label="Bar metric">
+          <select class="select hidden" id="barMetricSelect" aria-label="Bar metric" data-tip="Choose which metric to rank and plot in the Bars chart.">
             <option value="aa_index">AA Index</option>
             <option value="cost_per_task_usd">$/Task</option>
             <option value="time_per_task_s">Time (s)</option>
@@ -438,23 +468,23 @@
             <option value="intel_per_dollar">AA per $</option>
             <option value="price_to_intel">$/Intel Pt</option>
           </select>
-          <select class="select hidden" id="xAxisSelect" aria-label="X axis">
+          <select class="select hidden" id="xAxisSelect" aria-label="X axis" data-tip="Select the horizontal (X) axis metric for the Ratios scatter plot.">
             <option value="cost_per_task_usd">X: $/Task</option>
             <option value="blended_price_per_m">X: Blend $/1M</option>
             <option value="time_per_task_s">X: Time (s)</option>
             <option value="price_out_1m">X: Out $/1M</option>
           </select>
-          <select class="select hidden" id="yAxisSelect" aria-label="Y axis">
+          <select class="select hidden" id="yAxisSelect" aria-label="Y axis" data-tip="Select the vertical (Y) axis metric for the Ratios scatter plot.">
             <option value="aa_index">Y: AA Index</option>
             <option value="speed_tok_s">Y: tok/s</option>
             <option value="value_per_dollar">Y: Value/$</option>
             <option value="intel_per_dollar">Y: AA/$</option>
           </select>
-          <select class="select" id="colorBySelect" aria-label="Color by">
+          <select class="select" id="colorBySelect" aria-label="Color by" data-tip="Color chart series and bars by Model Family (e.g. Gemini Neon vs. Gemini Carbon) or by Provider.">
             <option value="family">Color: Family</option>
             <option value="provider">Color: Provider</option>
           </select>
-          <button type="button" class="btn" id="btnLogScale" aria-pressed="true">Log X</button>
+          <button type="button" class="btn" id="btnLogScale" aria-pressed="true" data-tip="Toggle logarithmic vs. linear X-axis scale on scatter plots.">Log X</button>
         </div>
       </div>
       <div class="chart-box">
@@ -469,8 +499,8 @@
           <span class="muted" id="tableCountHint">—</span>
         </div>
         <div class="btn-row">
-          <button type="button" class="btn" popovertarget="modelsPop" id="btnModelsPop">Models</button>
-          <button type="button" class="btn" popovertarget="colsPop" id="btnColsPop">Columns</button>
+          <button type="button" class="btn" popovertarget="modelsPop" id="btnModelsPop" data-tip="Show or hide specific models and restore individual hidden effort variants (saved across sessions).">Models</button>
+          <button type="button" class="btn" popovertarget="colsPop" id="btnColsPop" data-tip="Choose which columns appear in the comparison table (saved across sessions).">Columns</button>
         </div>
       </div>
       <div class="detail-bar" id="detailInspector">
@@ -550,21 +580,21 @@
       const LOWER_IS_BETTER = ['cost_per_task_usd', 'time_per_task_s', 'blended_price_per_m', 'price_to_intel'];
       // Table columns. `extra` = hidden by the Compact preset; `locked` = cannot be hidden.
       const COLS = [
-        { id: 'base', label: 'Base' },
-        { id: 'model', label: 'Model (Effort)', sort: 'display_label', locked: true },
-        { id: 'provider', label: 'Provider', sort: 'provider', extra: true },
-        { id: 'family', label: 'Family', sort: 'family', extra: true },
-        { id: 'aa', label: 'AA (Δ%)', sort: 'aa_index' },
-        { id: 'cost', label: '$/Task (Δ%)', sort: 'cost_per_task_usd' },
-        { id: 'time', label: 'Time', sort: 'time_per_task_s', extra: true },
-        { id: 'speed', label: 'tok/s', sort: 'speed_tok_s', extra: true },
-        { id: 'blend', label: 'Blend $/1M', sort: 'blended_price_per_m', extra: true },
-        { id: 'rates', label: 'In/Out/CR/CW', sort: 'price_in_1m', extra: true },
-        { id: 'tokvol', label: 'Tok Vol', sort: 'est_token_vol_vs_base', extra: true },
-        { id: 'val', label: 'Val/$', sort: 'value_per_dollar' },
-        { id: 'ppt', label: '$/Pt', sort: 'price_to_intel', extra: true },
-        { id: 'pareto', label: 'P', sort: 'pareto_optimal', title: 'Pareto optimal' },
-        { id: 'hide', label: 'Hide', locked: true, srOnly: true },
+        { id: 'base', label: 'Base', desc: 'Baseline model (1.00×) used to compute AA Δ%, Cost Δ%, Tok Vol, and Val/$ across all rows.' },
+        { id: 'model', label: 'Model (Effort)', sort: 'display_label', locked: true, desc: 'Model name, family color dot, and reasoning effort tier (Low, Medium, High, XHigh, Max, Non-Reas). Click a row to inspect full details.' },
+        { id: 'provider', label: 'Provider', sort: 'provider', extra: true, desc: 'API vendor or lab serving this model.' },
+        { id: 'family', label: 'Family', sort: 'family', extra: true, desc: 'Model family grouped for chart coloring (e.g. Gemini Neon, Claude Fable, GPT Astra).' },
+        { id: 'aa', label: 'AA (Δ%)', sort: 'aa_index', desc: 'Artificial Analysis Intelligence Index (0–100) and % gain or drop compared to the selected baseline.' },
+        { id: 'cost', label: '$/Task (Δ%)', sort: 'cost_per_task_usd', desc: 'Total benchmark eval cost per task in USD (reflects both token pricing and output/thinking token volume) and % difference vs. baseline.' },
+        { id: 'time', label: 'Time', sort: 'time_per_task_s', extra: true, desc: 'Average wall-clock seconds taken to finish an eval task.' },
+        { id: 'speed', label: 'tok/s', sort: 'speed_tok_s', extra: true, desc: 'Output generation throughput in tokens per second (tok/s).' },
+        { id: 'blend', label: 'Blend $/1M', sort: 'blended_price_per_m', extra: true, desc: 'Weighted $/1M token price using your Mix weights (default 70% In / 20% Out / 8% Cache Read / 2% Cache Write).' },
+        { id: 'rates', label: 'In/Out/CR/CW', sort: 'price_in_1m', extra: true, desc: 'Per-million token rates ($/1M): Input / Output / Cache Read / Cache Write.' },
+        { id: 'tokvol', label: 'Tok Vol', sort: 'est_token_vol_vs_base', extra: true, desc: 'Estimated token consumption multiplier vs. baseline: ($/Task ratio) ÷ (Blend $/1M ratio). Values >1× use more reasoning/output tokens.' },
+        { id: 'val', label: 'Val/$', sort: 'value_per_dollar', desc: 'Efficiency ratio vs. baseline: (AA ratio) ÷ ($/Task ratio). Higher = more intelligence per dollar.' },
+        { id: 'ppt', label: '$/Pt', sort: 'price_to_intel', extra: true, desc: 'USD spent per Intelligence Index point ($/Task ÷ AA Index). Lower is cheaper per point.' },
+        { id: 'pareto', label: 'P', sort: 'pareto_optimal', title: 'Pareto optimal', desc: 'Pareto-optimal ★: no other visible model is simultaneously smarter (higher AA) and cheaper ($/Task).' },
+        { id: 'hide', label: 'Hide', locked: true, srOnly: true, desc: 'Hide this individual effort variant from charts and table (undoable via toast or the Models menu).' },
       ];
 
       const state = {
@@ -587,13 +617,60 @@
         familyColors: new Map(),
       };
 
-      // ---------- persistence (localStorage may throw inside sandboxed iframes) ----------
+      // ---------- persistence (disk prefs via sidecar / server + localStorage fallback) ----------
       function load(key, fallback) { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch (_) { return fallback; } }
       function save(key, val) { try { if (val == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(val)); } catch (_) {} }
+      const apiFetch = (url, opts) => (window.sidecar && typeof window.sidecar.fetch === 'function' ? window.sidecar.fetch(url, opts) : fetch(url, opts));
+      const prefsEndpoint = () => (window.sidecar && typeof window.sidecar.fetch === 'function') ? '/api/prefs' : '/api/ai/prefs';
+
+      function applyPrefsObj(p) {
+        if (!p || typeof p !== 'object') return;
+        if (Array.isArray(p.hiddenItems)) {
+          state.hiddenItems = new Set(p.hiddenItems);
+          save('lx.hiddenItems', [...state.hiddenItems]);
+        }
+        if (p.hiddenCols === null) {
+          state.hiddenCols = null;
+          save('lx.hiddenCols', null);
+        } else if (Array.isArray(p.hiddenCols)) {
+          state.hiddenCols = new Set(p.hiddenCols);
+          save('lx.hiddenCols', [...state.hiddenCols]);
+        }
+        if (p.theme === 'light' || p.theme === 'dark' || p.theme === null) {
+          save('lx.theme', p.theme);
+        }
+        if (p.colorBy === 'family' || p.colorBy === 'provider') {
+          state.colorBy = p.colorBy;
+          save('lx.colorBy', p.colorBy);
+        }
+      }
+
+      function currentPrefsPayload() {
+        return {
+          hiddenItems: [...state.hiddenItems],
+          hiddenCols: state.hiddenCols ? [...state.hiddenCols] : null,
+          theme: load('lx.theme', null),
+          colorBy: state.colorBy,
+        };
+      }
+
+      function syncPrefsToDisk() {
+        if (window.__LLM_SHELL_DATA__ || !location.protocol.startsWith('http')) return;
+        try {
+          apiFetch(prefsEndpoint(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(currentPrefsPayload()),
+            keepalive: true,
+          }).catch(() => {});
+        } catch (_) {}
+      }
+
       const savedCols = load('lx.hiddenCols', null);
       if (Array.isArray(savedCols)) state.hiddenCols = new Set(savedCols);
       state.hiddenItems = new Set(load('lx.hiddenItems', []));
       state.colorBy = load('lx.colorBy', 'family') === 'provider' ? 'provider' : 'family';
+      if (window.__LLM_SHELL_PREFS__) applyPrefsObj(window.__LLM_SHELL_PREFS__);
 
       const $ = (id) => document.getElementById(id);
       const isNarrow = () => $('shellRoot').clientWidth <= 680;
@@ -629,6 +706,7 @@
       $('btnTheme').addEventListener('click', () => {
         const target = renderedScheme() === 'dark' ? 'light' : 'dark';
         save('lx.theme', target === systemScheme() ? null : target);
+        syncPrefsToDisk();
         applyTheme();
         buildFamilyPalette();
         rerenderChart();
@@ -713,28 +791,149 @@
       }
       function isHidden(v) { return state.hiddenItems.has('m:' + v.model_id) || state.hiddenItems.has('v:' + v.key); }
       function announce(msg) { $('liveStatus').textContent = msg; }
-      function showNotice(text, { error = false, actionLabel = null, onAction = null } = {}) {
-        const n = $('notice');
-        n.textContent = '';
-        n.classList.toggle('is-error', error);
+
+      function captureScroll() {
+        const tw = document.querySelector('.table-wrap');
+        const mp = $('modelsPop');
+        const se = document.scrollingElement || document.documentElement;
+        return {
+          sx: window.scrollX,
+          sy: window.scrollY,
+          seTop: se ? se.scrollTop : 0,
+          bodyTop: document.body ? document.body.scrollTop : 0,
+          tx: tw ? tw.scrollLeft : 0,
+          mpt: mp ? mp.scrollTop : 0,
+        };
+      }
+      function restoreScroll(s) {
+        const apply = () => {
+          window.scrollTo(s.sx, s.sy);
+          const se = document.scrollingElement || document.documentElement;
+          if (se && Math.abs(se.scrollTop - s.seTop) > 1 && s.seTop > 0) se.scrollTop = s.seTop;
+          if (document.body && Math.abs(document.body.scrollTop - s.bodyTop) > 1 && s.bodyTop > 0) document.body.scrollTop = s.bodyTop;
+          const tw = document.querySelector('.table-wrap');
+          if (tw) tw.scrollLeft = s.tx;
+          const mp = $('modelsPop');
+          if (mp && mp.matches(':popover-open')) mp.scrollTop = s.mpt;
+        };
+        apply();
+        requestAnimationFrame(apply);
+      }
+      function withPreservedScroll(fn) {
+        const s = captureScroll();
+        try { return fn(); } finally { restoreScroll(s); }
+      }
+
+      function renderBanner(el, text, { error = false, actionLabel = null, onAction = null } = {}) {
+        el.textContent = '';
+        el.classList.toggle('is-error', error);
         if (!text) return;
-        n.appendChild(document.createTextNode(text));
+        el.appendChild(document.createTextNode(text));
         if (actionLabel && onAction) {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'btn btn-xs';
           b.textContent = actionLabel;
           b.addEventListener('click', onAction);
-          n.appendChild(b);
+          el.appendChild(b);
         }
         const x = document.createElement('button');
         x.type = 'button';
         x.className = 'btn btn-xs icon-btn';
         x.setAttribute('aria-label', 'Dismiss message');
         x.textContent = '✕';
-        x.addEventListener('click', () => showNotice(''));
-        n.appendChild(x);
+        x.addEventListener('click', () => { el.textContent = ''; });
+        el.appendChild(x);
       }
+      function showNotice(text, opts = {}) { renderBanner($('notice'), text, opts); }
+      let toastTimer = null;
+      function showToast(text, opts = {}) {
+        clearTimeout(toastTimer);
+        const el = $('toast');
+        renderBanner(el, text, opts);
+        if (text) {
+          toastTimer = setTimeout(() => { if (!el.matches(':hover, :focus-within')) el.textContent = ''; }, 8000);
+        }
+      }
+
+      // ---------- hover & focus tooltips (WCAG 1.4.13) ----------
+      const tipEl = document.createElement('div');
+      tipEl.id = 'lxTooltip';
+      tipEl.className = 'lx-tip';
+      tipEl.setAttribute('role', 'tooltip');
+      tipEl.hidden = true;
+      document.body.appendChild(tipEl);
+
+      let tipTrigger = null;
+      let tipShowT = null;
+      let tipHideT = null;
+      let tipLastClosed = 0;
+
+      function positionTip(target) {
+        const rect = target.getBoundingClientRect();
+        tipEl.hidden = false;
+        const tw = tipEl.offsetWidth;
+        const th = tipEl.offsetHeight;
+        const pad = 8;
+        let left = rect.left + (rect.width - tw) / 2;
+        left = Math.max(pad, Math.min(window.innerWidth - tw - pad, left));
+        let top = rect.bottom + 6;
+        if (top + th > window.innerHeight - pad && rect.top - th - 6 >= pad) {
+          top = rect.top - th - 6;
+        } else {
+          top = Math.max(pad, Math.min(window.innerHeight - th - pad, top));
+        }
+        tipEl.style.left = `${Math.round(left)}px`;
+        tipEl.style.top = `${Math.round(top)}px`;
+      }
+      function showTip(target) {
+        const text = target && target.dataset && target.dataset.tip;
+        if (!text) return;
+        clearTimeout(tipHideT);
+        if (tipTrigger && tipTrigger !== target) tipTrigger.removeAttribute('aria-describedby');
+        tipTrigger = target;
+        tipEl.textContent = text;
+        target.setAttribute('aria-describedby', 'lxTooltip');
+        positionTip(target);
+      }
+      function hideTip(immediate = false) {
+        clearTimeout(tipShowT);
+        clearTimeout(tipHideT);
+        const close = () => {
+          if (tipEl.hidden) return;
+          tipEl.hidden = true;
+          if (tipTrigger) {
+            tipTrigger.removeAttribute('aria-describedby');
+            tipTrigger = null;
+          }
+          tipLastClosed = Date.now();
+        };
+        if (immediate) close();
+        else tipHideT = setTimeout(close, 120);
+      }
+      document.addEventListener('mouseover', (e) => {
+        const t = e.target.closest && e.target.closest('[data-tip]');
+        if (!t) return;
+        clearTimeout(tipHideT);
+        clearTimeout(tipShowT);
+        const delay = (!tipEl.hidden || Date.now() - tipLastClosed < 400) ? 0 : 140;
+        tipShowT = setTimeout(() => showTip(t), delay);
+      });
+      document.addEventListener('mouseout', (e) => {
+        const t = e.target.closest && e.target.closest('[data-tip]');
+        if (!t || t.contains(e.relatedTarget) || tipEl.contains(e.relatedTarget)) return;
+        hideTip(false);
+      });
+      tipEl.addEventListener('mouseenter', () => clearTimeout(tipHideT));
+      tipEl.addEventListener('mouseleave', () => hideTip(false));
+      document.addEventListener('focusin', (e) => {
+        const t = e.target.closest && e.target.closest('[data-tip]');
+        if (t && t.matches(':focus-visible')) showTip(t);
+      });
+      document.addEventListener('focusout', () => hideTip(false));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(true); });
+      document.addEventListener('pointerdown', (e) => { if (!tipEl.contains(e.target)) hideTip(true); });
+      document.addEventListener('scroll', () => hideTip(true), { capture: true, passive: true });
 
       function flattenFromModels(models) {
         const rows = [];
@@ -787,9 +986,12 @@
       function setHiddenCols(set) {
         state.hiddenCols = set;
         save('lx.hiddenCols', [...set]);
-        renderColsList();
-        renderHead();
-        recomputeAndRender();
+        syncPrefsToDisk();
+        withPreservedScroll(() => {
+          renderColsList();
+          renderHead();
+          recomputeAndRender();
+        });
       }
       function renderColsList() {
         const ul = $('colsList');
@@ -825,7 +1027,7 @@
             b.dataset.sort = c.sort;
             b.textContent = c.label;
             b.setAttribute('aria-description', 'Sortable');
-            if (c.title) b.title = c.title;
+            if (c.desc) b.dataset.tip = c.desc;
             b.addEventListener('click', () => {
               if (state.sortCol === c.sort) state.sortAsc = !state.sortAsc;
               else { state.sortCol = c.sort; state.sortAsc = LOWER_IS_BETTER.includes(c.sort) || c.sort === 'display_label' || c.sort === 'provider' || c.sort === 'family'; }
@@ -838,8 +1040,10 @@
             s.className = 'sr-only';
             s.textContent = c.label;
             th.appendChild(s);
+            if (c.desc) th.dataset.tip = c.desc;
           } else {
             th.textContent = c.label;
+            if (c.desc) th.dataset.tip = c.desc;
           }
           tr.appendChild(th);
         }
@@ -854,21 +1058,42 @@
       }
 
       // ---------- hide models ----------
-      function persistHidden() { save('lx.hiddenItems', [...state.hiddenItems]); }
+      function persistHidden() {
+        save('lx.hiddenItems', [...state.hiddenItems]);
+        syncPrefsToDisk();
+      }
       function hideItem(id, label) {
+        const s = captureScroll();
+        const wasFocusInTable = $('matrixBody').contains(document.activeElement);
+        let nextFocusKey = null;
+        if (id.startsWith('v:')) {
+          const curKey = id.slice(2);
+          const idx = state.filtered.findIndex(r => r.key === curKey);
+          if (idx >= 0) {
+            const neighbor = state.filtered[idx + 1] || state.filtered[idx - 1];
+            if (neighbor) nextFocusKey = neighbor.key;
+          }
+        }
         state.hiddenItems.add(id);
         persistHidden();
         state.lastHidden = id;
-        showNotice(`Hidden: ${label}.`, { actionLabel: 'Undo', onAction: () => { unhideItem(id); showNotice(''); } });
+        showToast(`Hidden: ${label}.`, { actionLabel: 'Undo', onAction: () => { unhideItem(id); showToast(''); } });
         announce(`${label} hidden`);
         renderModelsList();
         recomputeAndRender();
+        if (wasFocusInTable && nextFocusKey) {
+          const nextBtn = $('matrixBody').querySelector(`tr[data-key="${CSS.escape(nextFocusKey)}"] .icon-btn`);
+          if (nextBtn) nextBtn.focus({ preventScroll: true });
+        }
+        restoreScroll(s);
       }
       function unhideItem(id) {
-        state.hiddenItems.delete(id);
-        persistHidden();
-        renderModelsList();
-        recomputeAndRender();
+        withPreservedScroll(() => {
+          state.hiddenItems.delete(id);
+          persistHidden();
+          renderModelsList();
+          recomputeAndRender();
+        });
       }
       function modelIndex() {
         const map = new Map();
@@ -885,8 +1110,10 @@
         return terms.some(t => hay.includes(t));
       }
       function renderModelsList() {
+        const pop = $('modelsPop');
+        const prevTop = pop ? pop.scrollTop : 0;
         const ul = $('modelsList');
-        ul.textContent = '';
+        const items = [];
         for (const m of modelIndex().filter(modelMatches)) {
           const li = document.createElement('li');
           const lab = document.createElement('label');
@@ -894,9 +1121,11 @@
           cb.type = 'checkbox';
           cb.checked = !state.hiddenItems.has('m:' + m.id);
           cb.addEventListener('change', () => {
-            if (cb.checked) state.hiddenItems.delete('m:' + m.id); else state.hiddenItems.add('m:' + m.id);
-            persistHidden();
-            recomputeAndRender();
+            withPreservedScroll(() => {
+              if (cb.checked) state.hiddenItems.delete('m:' + m.id); else state.hiddenItems.add('m:' + m.id);
+              persistHidden();
+              recomputeAndRender();
+            });
           });
           const dot = document.createElement('span');
           dot.className = 'fam-dot';
@@ -907,16 +1136,17 @@
           meta.textContent = `${m.provider} · ${m.count}`;
           lab.append(cb, dot, document.createTextNode(m.name), meta);
           li.appendChild(lab);
-          ul.appendChild(li);
+          items.push(li);
         }
-        if (!ul.children.length) {
+        if (!items.length) {
           const li = document.createElement('li');
           li.className = 'muted';
           li.textContent = 'No models match.';
-          ul.appendChild(li);
+          items.push(li);
         }
+        ul.replaceChildren(...items);
         const hv = $('hiddenVariantsList');
-        hv.textContent = '';
+        const hvItems = [];
         const variants = [...state.hiddenItems].filter(k => k.startsWith('v:'));
         $('hiddenVariantsSection').classList.toggle('hidden', !variants.length);
         for (const k of variants) {
@@ -930,8 +1160,10 @@
           b.addEventListener('click', () => unhideItem(k));
           lab.append(b, document.createTextNode(v ? v.display_label : k.slice(2)));
           li.appendChild(lab);
-          hv.appendChild(li);
+          hvItems.push(li);
         }
+        hv.replaceChildren(...hvItems);
+        if (pop) pop.scrollTop = prevTop;
       }
 
       // ---------- data ----------
@@ -968,6 +1200,25 @@
               error: true, actionLabel: 'Retry', onAction: () => { showNotice(''); loadData(true); },
             });
             return;
+          }
+          if (!isReload && !window.__LLM_SHELL_PREFS__ && location.protocol.startsWith('http')) {
+            try {
+              const pr = await apiFetch(prefsEndpoint(), { cache: 'no-store' });
+              if (pr.ok) {
+                const diskPrefs = await pr.json();
+                if (diskPrefs && Object.keys(diskPrefs).length) {
+                  applyPrefsObj(diskPrefs);
+                  applyTheme();
+                  $('colorBySelect').value = state.colorBy;
+                } else {
+                  const local = currentPrefsPayload();
+                  if (local.hiddenItems.length || local.hiddenCols || local.theme || local.colorBy !== 'family') syncPrefsToDisk();
+                }
+              }
+            } catch (_) {}
+          } else if (!isReload && window.__LLM_SHELL_PREFS__ && Object.keys(window.__LLM_SHELL_PREFS__).length === 0) {
+            const local = currentPrefsPayload();
+            if (local.hiddenItems.length || local.hiddenCols || local.theme || local.colorBy !== 'family') syncPrefsToDisk();
           }
           const models = Array.isArray(payload) ? payload : (payload.models || []);
           state.rawVariants = flattenFromModels(models);
@@ -1278,7 +1529,6 @@
 
       function renderTable(base, list) {
         const tbody = $('matrixBody');
-        tbody.textContent = '';
         const hiddenNote = state.hiddenCount ? ` · ${state.hiddenCount} hidden` : '';
         $('tableCountHint').textContent = `(${list.length}/${state.rawVariants.length}${hiddenNote})`;
         const nHiddenModels = [...state.hiddenItems].length;
@@ -1290,19 +1540,20 @@
           const cell = td(state.rawVariants.length ? 'No variants match. Clear filters, or open Models to unhide.' : 'No data loaded.', 'muted');
           cell.colSpan = cols.length;
           tr.appendChild(cell);
-          tbody.appendChild(tr);
+          tbody.replaceChildren(tr);
           return;
         }
         const frag = document.createDocumentFragment();
         for (const v of list) {
           const tr = document.createElement('tr');
           const isBase = base && v.key === base.key;
+          tr.dataset.key = v.key;
           tr.className = 'data-row' + (isBase ? ' is-base' : '') + (state.selectedRowKey === v.key ? ' is-selected' : '');
           tr.addEventListener('click', () => selectRow(v, tr));
           for (const c of cols) tr.appendChild(buildCell(c.id, v, base, tr));
           frag.appendChild(tr);
         }
-        tbody.appendChild(frag);
+        tbody.replaceChildren(frag);
       }
 
       // ---------- charts ----------
@@ -1493,7 +1744,7 @@
       $('baseSelect').addEventListener('change', e => { state.baseKey = e.target.value; recomputeAndRender(); });
       ['barMetricSelect', 'xAxisSelect', 'yAxisSelect'].forEach(id => $(id).addEventListener('change', rerenderChart));
       $('colorBySelect').value = state.colorBy;
-      $('colorBySelect').addEventListener('change', e => { state.colorBy = e.target.value; save('lx.colorBy', state.colorBy); rerenderChart(); });
+      $('colorBySelect').addEventListener('change', e => { state.colorBy = e.target.value; save('lx.colorBy', state.colorBy); syncPrefsToDisk(); rerenderChart(); });
 
       function wireToggle(id, key) {
         $(id).addEventListener('click', e => {
@@ -1509,11 +1760,13 @@
       $('btnColsCompact').addEventListener('click', () => setHiddenCols(new Set(COLS.filter(c => c.extra).map(c => c.id))));
       $('btnColsAll').addEventListener('click', () => setHiddenCols(new Set()));
       $('modelsSearch').addEventListener('input', renderModelsList);
-      $('btnModelsShowAll').addEventListener('click', () => { state.hiddenItems.clear(); persistHidden(); renderModelsList(); recomputeAndRender(); announce('All models shown'); });
+      $('btnModelsShowAll').addEventListener('click', () => { withPreservedScroll(() => { state.hiddenItems.clear(); persistHidden(); renderModelsList(); recomputeAndRender(); }); announce('All models shown'); });
       $('btnModelsHideMatches').addEventListener('click', () => {
         if (!$('modelsSearch').value.trim()) { announce('Type a search first'); $('modelsSearch').focus(); return; }
-        modelIndex().filter(modelMatches).forEach(m => state.hiddenItems.add('m:' + m.id));
-        persistHidden(); renderModelsList(); recomputeAndRender();
+        withPreservedScroll(() => {
+          modelIndex().filter(modelMatches).forEach(m => state.hiddenItems.add('m:' + m.id));
+          persistHidden(); renderModelsList(); recomputeAndRender();
+        });
       });
 
       $('btnRefreshLive').addEventListener('click', async e => {
@@ -1524,7 +1777,7 @@
         try {
           for (const ep of ['/api/refresh', '/api/ai/refresh']) {
             try {
-              const r = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+              const r = await apiFetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
               if (r.ok) { await loadData(true); ok = true; break; }
             } catch (_) {}
           }

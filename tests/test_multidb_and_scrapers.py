@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -138,6 +139,48 @@ class TestMultiDomainHubAndVerify(unittest.TestCase):
         finally:
             httpd.shutdown()
             httpd.server_close()
+
+    def test_ai_explorer_prefs_persistence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prefs_file = Path(tmpdir) / "llm-explorer-prefs.json"
+            prev_env = os.environ.get("LLM_EXPLORER_PREFS_PATH")
+            os.environ["LLM_EXPLORER_PREFS_PATH"] = str(prefs_file)
+            httpd = server.ReusableThreadingHTTPServer(("127.0.0.1", 0), server.DatabaseHandler)
+            port = httpd.server_address[1]
+            t = threading.Thread(target=httpd.serve_forever, daemon=True)
+            t.start()
+            base = f"http://127.0.0.1:{port}"
+            try:
+                with urllib.request.urlopen(f"{base}/api/ai/prefs", timeout=5) as resp:
+                    self.assertEqual(json.loads(resp.read().decode("utf-8")), {})
+                payload = json.dumps({
+                    "hiddenItems": ["m:openai/gpt-6-luna", "v:anthropic/claude-sonnet-5.5:low"],
+                    "hiddenCols": ["provider", "family"],
+                    "theme": "light",
+                    "colorBy": "provider",
+                }).encode("utf-8")
+                req = urllib.request.Request(
+                    f"{base}/api/ai/prefs",
+                    data=payload,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    res = json.loads(resp.read().decode("utf-8"))
+                    self.assertTrue(res["ok"])
+                    self.assertEqual(res["prefs"]["theme"], "light")
+                    self.assertIn("m:openai/gpt-6-luna", res["prefs"]["hiddenItems"])
+                with urllib.request.urlopen(f"{base}/api/ai/prefs", timeout=5) as resp:
+                    loaded = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(loaded["colorBy"], "provider")
+                    self.assertEqual(loaded["hiddenCols"], ["provider", "family"])
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+                if prev_env is None:
+                    os.environ.pop("LLM_EXPLORER_PREFS_PATH", None)
+                else:
+                    os.environ["LLM_EXPLORER_PREFS_PATH"] = prev_env
 
 
 class TestScrapersAndDryRunDiff(unittest.TestCase):
