@@ -3,7 +3,7 @@
 > Deep-dive companion to `docs/ARCHITECTURE.md`. Owns the media pipeline diagram, walkthroughs and `Code Anchors` for the `media`, `book` and `phone` domains.
 
 ## Media Catalog & Adaptation Pipeline
-Subsystem entry: `[SUBSYSTEM: Media-Catalog-And-Adaptation-Pipeline]`
+Subsystem entry: `Media Catalog And Adaptation Pipeline`
 
 * **Plain-English Walkthrough:** A title enters as one franchise and is expanded into tiers — a text source, a visual comic, then motion entries for anime, donghua, movies and TV — all sharing a `franchise_id` and `parent_id` chain. Metadata and posters are pulled from public APIs, with posters downloaded once into gitignored local storage and served through a cache route so GitHub never carries the image weight. Refreshes run in the background, and link health is checked separately so a dead official link never blocks a refresh.
 
@@ -53,7 +53,7 @@ flowchart LR
   * `web/media/index.html :: renderRedditTreeView`
 
 ## Book & Phone Catalog Domains
-Subsystem entry: `[SUBSYSTEM: Book-And-Phone-Catalog-Domains]`
+Subsystem entry: `Book And Phone Catalog Domains`
 
 * **Plain-English Walkthrough:** For books, curated records are merged with a sanitized snapshot of the local Alexandria library: the committed `books.json` carries titles, subjects and identifiers, while Windows file paths and pre-indexed EPUB cover offsets stay in a gitignored `local_library.json`. The server then serves covers either from the extracted EPUB bytes or from Open Library. The phone domain is simpler and follows the same shape — one committed catalog, one schema contract, one safe-DOM dashboard with vector fallbacks when a device photo is missing.
 

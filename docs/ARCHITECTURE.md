@@ -1,5 +1,5 @@
 # System Architecture & Visual Flows (`ARCHITECTURE.md`)
-> **1-Line Summary:** Single living visual map of how Database Manager works, why we chose each tool, canonical implementation code anchors, color-coded subsystem/flows, and safe extension recipes. *(Deep dives and their diagrams live in `docs/modules/`; build and test commands live in root `AGENTS.md`.)*
+> Single living visual map of how Database Manager works, why we chose each tool, canonical implementation code anchors, color-coded subsystem/flows, and safe extension recipes. *(Deep dives and their diagrams live in `docs/modules/`; build and test commands live in root `AGENTS.md`.)*
 
 ## 1. High-Level Visual System Map
 * **Plain-English Overview:** A zero-dependency Python backend serves one local portal on `127.0.0.1:8770`. The portal asks `data/registry.json` which domains exist and how to group them, then embeds that domain's safe-DOM dashboard in an iframe. Each dashboard fetches JSON from a REST endpoint, which reads the committed catalog under `data/` (or the compiled SQLite copy) and renders it. Cross-domain questions — which games run on which GPU, how much storage the library needs — are answered by attaching the isolated per-domain SQLite files in memory rather than duplicating tables.
@@ -86,64 +86,52 @@ flowchart TB
 ## 3. Core Subsystems & Visual Feature Flows
 *(Each entry keeps its summary here; the diagram, walkthrough and `Code Anchors` live in the linked deep-dive module.)*
 
-### [SUBSYSTEM: PSU-Transient-Guard-Engine] | Aliases: psu excursion, spike calculator, ocp checker
-> **1-Line Summary:** Physics-based electrical load and transient spike calculator that keeps every build inside a 550W single-rail power supply.
-* **Links:** `[FEATURE: Unified-PC-Domain-And-Compatibility-Engine]`, `[TRAP: High-TDP-Transient-Power-Spikes]`
+### PSU Transient Guard Engine
+Physics-based electrical load and transient spike calculator that keeps every build inside a 550W single-rail power supply.
 * **Deep Dive:** `docs/modules/pc-compatibility-and-psu.md` (diagram + code anchors)
 
-### [SUBSYSTEM: Full-Rig-Compatibility-Validator] | Aliases: compatibility validator, pc build checker, peripheral guard
-> **1-Line Summary:** Rule-based validation engine checking socket, RAM generation, PCIe bandwidth, PSU headroom and peripheral cable constraints in one pass.
-* **Links:** `[FEATURE: Unified-PC-Domain-And-Compatibility-Engine]`, `[TRAP: Motherboard-USB-C-DP-Alt-Mode-Absence]`, `[TRAP: SMR-HDD-Gaming-IOWait-Freezes]`
+### Full Rig Compatibility Validator
+Rule-based validation engine checking socket, RAM generation, PCIe bandwidth, PSU headroom and peripheral cable constraints in one pass.
 * **Deep Dive:** `docs/modules/pc-compatibility-and-psu.md`
 
-### [SUBSYSTEM: Multi-Tier-Scraper-And-BD-Retail-Sync] | Aliases: scraper stack, bd retail sync, star tech scraper
-> **1-Line Summary:** Multi-tier fallback architecture (Tier 1 httpx/selectolax down to Tier 0 urllib/regex) that scrapes retail pricing with non-destructive diff previews.
-* **Links:** `[FEATURE: Multi-Site-Catalog-Expansion-And-Scrapers]`, `[TRAP: Star-Tech-Price-Span-Concatenation]`
+### Multi Tier Scraper And BD Retail Sync
+Multi-tier fallback architecture (Tier 1 httpx/selectolax down to Tier 0 urllib/regex) that scrapes retail pricing with non-destructive diff previews.
 * **Deep Dive:** `docs/modules/pc-compatibility-and-psu.md`
 
-### [SUBSYSTEM: Multi-Site-Scraping-Pipeline] | Aliases: multi site scrapers, retail reconciliation, fallback tiers
-> **1-Line Summary:** Reconciles live pricing, hardware specs and LLM telemetry across three or more independent sources per domain, with spread alerts and an `--apply` write gate.
-* **Links:** `[FEATURE: Multi-Site-Catalog-Expansion-And-Scrapers]`, `[TRAP: Multi-Site-Retailer-Price-Spread-SKU-Mismatch]`
+### Multi Site Scraping Pipeline
+Reconciles live pricing, hardware specs and LLM telemetry across three or more independent sources per domain, with spread alerts and an `--apply` write gate.
 * **Deep Dive:** `docs/modules/pc-compatibility-and-psu.md`
 
-### [SUBSYSTEM: GameRank-Compatibility-Engine] | Aliases: vega 7 simulator, game benchmark flow, fps preset
-> **1-Line Summary:** Heuristic scoring, storage advice and the 8-GPU progressive benchmark table that evaluates 195 owned/wishlist titles against a Ryzen 5 5600GT baseline and simulated upgrades.
-* **Links:** `[FEATURE: GameRank-Compatibility-And-PC-Link]`, `[TRAP: Steam-Storesearch-Sequel-Ranking-And-Bundle-Prices]`
+### GameRank Compatibility Engine
+Heuristic scoring, storage advice and the 8-GPU progressive benchmark table that evaluates 195 owned/wishlist titles against a Ryzen 5 5600GT baseline and simulated upgrades.
 * **Deep Dive:** `docs/modules/games-and-benchmarks.md` (diagram + code anchors)
 
-### [SUBSYSTEM: AI-Model-Matrix-Pipeline] | Aliases: ai pipeline, models dev, openrouter sync, artificial analysis
-> **1-Line Summary:** Live tri-source reconcile (`OpenRouter` + `Models.dev` + `Artificial Analysis`) plus async UI hydration for 48 strict current-gen models.
-* **Links:** `[FEATURE: AI-Model-Benchmark-And-Pricing-Matrix]`, `[FLOW: Async-Refresh-Progress-Flow]`, `[TRAP: Effort-Simulation-Key-Mismatch]`
+### AI Model Matrix Pipeline
+Live tri-source reconcile (`OpenRouter` + `Models.dev` + `Artificial Analysis`) plus async UI hydration for 48 strict current-gen models.
 * **Deep Dive:** `docs/modules/ai-and-taxonomy.md` (diagram + code anchors)
 
-### [SUBSYSTEM: Multi-Axis-Catalog-Taxonomy-Engine] | Aliases: catalog taxonomy, llm classifier, rts taxonomy
-> **1-Line Summary:** Multi-axis classifier that tags AI models by origin and capability tier, and games by tactical pacing, using declarative taxonomy JSON.
-* **Links:** `[FEATURE: AI-Model-Benchmark-And-Pricing-Matrix]`, `[DECISION: Multi-Axis-Taxonomy-Over-Single-Tag]`
+### Multi Axis Catalog Taxonomy Engine
+Multi-axis classifier that tags AI models by origin and capability tier, and games by tactical pacing, using declarative taxonomy JSON.
 * **Deep Dive:** `docs/modules/ai-and-taxonomy.md`
 
-### [SUBSYSTEM: Cross-Domain-Federated-Hub] | Aliases: db hub, in memory attach, cross domain views
-> **1-Line Summary:** In-memory SQLite `ATTACH` federation that joins isolated domain databases into `games` ⇄ `pc` views while keeping `ai` strictly decoupled from local VRAM.
-* **Links:** `[FEATURE: Registry-Driven-Dynamic-Portal-And-Isolated-SQLite]`, `[FLOW: SQLite-Compile-And-Federate-Flow]`, `[DECISION: Separated-Domain-SQLite-With-Federated-Hub]`
+### Cross Domain Federated Hub
+In-memory SQLite `ATTACH` federation that joins isolated domain databases into `games` ⇄ `pc` views while keeping `ai` strictly decoupled from local VRAM.
 * **Deep Dive:** `docs/modules/github-and-federation.md`
 
-### [SUBSYSTEM: Media-Catalog-And-Adaptation-Pipeline] | Aliases: media pipeline, manga, manhua, light novel, anime, donghua, movie, tv series, poster cache
-> **1-Line Summary:** Multi-tier franchise builder, public-API metadata enricher, gitignored local poster cache, sitemap matcher and async refresh pipeline feeding `media.sqlite`.
-* **Links:** `[FEATURE: Media-Catalog-And-Adaptation-Hub]`, `[TRAP: Manga-Jikan-And-JS-Rendered-Search-Pages]`, `[TRAP: IMDb-Title-WAF-And-MangaUpdates-Ambiguous-NSFW-Similarity]`
+### Media Catalog And Adaptation Pipeline
+Multi-tier franchise builder, public-API metadata enricher, gitignored local poster cache, sitemap matcher and async refresh pipeline feeding `media.sqlite`.
 * **Deep Dive:** `docs/modules/media-books-and-phone.md` (diagram + code anchors)
 
-### [SUBSYSTEM: Book-And-Phone-Catalog-Domains] | Aliases: book domain, phone domain, learning alias, mobile games matrix, alexandria sync
-> **1-Line Summary:** Privacy-safe Alexandria sync, EPUB and device cover resolution, schema contracts, REST endpoints and safe-DOM UIs for the `book` and `phone` domains.
-* **Links:** `[FEATURE: Book-Collection-And-Reading-Tracker]`, `[FEATURE: Phone-Specs-And-App-Support-Catalog]`, `[TRAP: Obsidian-Manhua-Vault-Outlander-Preservation]`
+### Book And Phone Catalog Domains
+Privacy-safe Alexandria sync, EPUB and device cover resolution, schema contracts, REST endpoints and safe-DOM UIs for the `book` and `phone` domains.
 * **Deep Dive:** `docs/modules/media-books-and-phone.md`
 
-### [SUBSYSTEM: GitHub-Repo-Triage-And-CI-Hub] | Aliases: github manager, repo triage, ci health, fork drift, local sync, cliproxyapi
-> **1-Line Summary:** Async `gh api` scanner with live progress and cancel, local-vs-web git drift reconciliation, loopback CLIProxyAPI AI assistant, privacy redaction and Markdown export.
-* **Links:** `[FEATURE: GitHub-Repositories-And-CI-Hub]`, `[FLOW: Async-Refresh-Progress-Flow]`, `[TRAP: GitHub-Live-Cache-Private-Repo-Leak]`, `[TRAP: Dataview-Fork-Push-Timestamp-Anomaly]`
+### GitHub Repo Triage And CI Hub
+Async `gh api` scanner with live progress and cancel, local-vs-web git drift reconciliation, loopback CLIProxyAPI AI assistant, privacy redaction and Markdown export.
 * **Deep Dive:** `docs/modules/github-and-federation.md` (diagram + code anchors)
 
-### [FLOW: Async-Refresh-Progress-Flow] | Aliases: refresh progress bar, cancel refresh, background scan, single repo refresh
-> **1-Line Summary:** How a "Refresh" click becomes a visible, cancellable background job without ever blocking the browser or the HTTP thread.
-* **Links:** `[SUBSYSTEM: AI-Model-Matrix-Pipeline]`, `[SUBSYSTEM: GitHub-Repo-Triage-And-CI-Hub]`, `[TRAP: Stale-Server-Process-Masking-New-Async-Endpoints]`
+### Async Refresh Progress Flow
+How a "Refresh" click becomes a visible, cancellable background job without ever blocking the browser or the HTTP thread.
 * **Plain-English Walkthrough:** The dashboard paints the progress card first, then POSTs to a `/refresh` route. The server starts a worker thread, immediately answers `{started: true}`, and the page polls a `/refresh/status` route until `running` flips false. Cancel is a separate POST that sets a shared `threading.Event`, which the worker checks between items, so it stops without killing the process. If the page gets a 404 it means the in-memory server is older than the HTML — that is the stale-server trap, not a network fault.
 * **Code Anchors:**
   * `src/github/scanner.py :: start_background_refresh`
@@ -153,9 +141,8 @@ flowchart TB
   * `src/media/adaptation_refresh.py :: start_background_media_refresh`
   * `web/github/index.html :: startPollingRefreshStatus`
 
-### [FLOW: SQLite-Compile-And-Federate-Flow] | Aliases: db export, per domain sqlite, attach federation, table isolation
-> **1-Line Summary:** Catalog JSON becomes isolated per-domain SQLite files, then becomes cross-domain answers, in three inspectable stages.
-* **Links:** `[SUBSYSTEM: Cross-Domain-Federated-Hub]`, `[FEATURE: Registry-Driven-Dynamic-Portal-And-Isolated-SQLite]`, `[TRAP: SQLite-Dict-Parameter-Binding-Error]`
+### SQLite Compile And Federate Flow
+Catalog JSON becomes isolated per-domain SQLite files, then becomes cross-domain answers, in three inspectable stages.
 * **Plain-English Walkthrough:** `db_export.py` reads `data/registry.json`, opens each domain folder, and writes only that domain's tables plus a `_meta` row into its own `.sqlite` file; the same run also rebuilds the consolidated `database.sqlite`. `db_hub.py` later opens an in-memory connection, attaches as many of those files as exist, and creates the cross-domain views on top, so a missing domain degrades to "no data" instead of a crash. `db_verify.py` is the gate that checks each domain against its `schema.json` contract before anyone trusts the join.
 * **Code Anchors:**
   * `src/db_export.py :: compile_separated_domains`
@@ -164,9 +151,8 @@ flowchart TB
   * `src/db_hub.py :: query_domain_health`
   * `src/db_verify.py :: verify_all`
 
-### [FLOW: Registry-Domain-Rename-Flow] | Aliases: display name, aliases, rename domain, portal tabs, learning alias
-> **1-Line Summary:** Renaming a domain (`book` → `learning`) is a `data/registry.json` edit that ripples through tabs, stats, aliases and CLI with no source change.
-* **Links:** `[FEATURE: Registry-Driven-Dynamic-Portal-And-Isolated-SQLite]`, `[DECISION: Rename-Ready-Registry-Groups-And-New-Domains]`
+### Registry Domain Rename Flow
+Renaming a domain (`book` → `learning`) is a `data/registry.json` edit that ripples through tabs, stats, aliases and CLI with no source change.
 * **Plain-English Walkthrough:** The portal boots by asking `/api/status` and `/api/domains`, which read `groups`, `display_name`, `short_label` and `aliases` straight out of the registry. A route like `/api/domain/learning` is accepted because `resolve_domain_key` maps the alias back to the real folder key before anything touches disk. That is why new labels and shortcut names are configuration, not code.
 * **Code Anchors:**
   * `data/registry.json :: cross_domain_views`

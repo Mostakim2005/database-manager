@@ -3,7 +3,7 @@
 > Deep-dive companion to `docs/ARCHITECTURE.md`. Owns the GameRank diagram, the walkthrough, and the `Code Anchors` for the `games` domain.
 
 ## GameRank Compatibility Engine
-Subsystem entry: `[SUBSYSTEM: GameRank-Compatibility-Engine]`
+Subsystem entry: `GameRank Compatibility Engine`
 
 * **Plain-English Walkthrough:** Steam and SteamSpy metadata are normalized into one schema covering ownership, specs, install size and storage advice. The browser loads those records plus `benchmarks.csv`, then applies the active GPU tier: GPU margin, CPU demand and HDD penalties become a 0–100 score with a Great / OK / Struggle verdict and a matching storage recommendation. Changing the GPU dropdown re-scores everything client-side, so no request is needed to see a hypothetical upgrade.
 
@@ -43,7 +43,7 @@ flowchart LR
   * `web/games/js/render.js :: showDetail`
 
 ## Benchmark Ladder & `pc` Join
-Subsystem entry: `[SUBSYSTEM: GameRank-Compatibility-Engine]`
+Subsystem entry: `GameRank Compatibility Engine`
 
 * **Plain-English Walkthrough:** `benchmarks.csv` is the single place measured or projected frame rates live, keyed by the 8 canonical GPU slugs and pinned to the `AMD Ryzen 5 5600GT` baseline. `db_hub.py` joins those rows to `pc.pc_gpus` so a benchmark can be read next to the card's VRAM, TDP and 550W verdict. If a new game skips a ladder rung the join goes quiet for that rung, which is why the ladder rule is mandatory in root `AGENTS.md`.
 

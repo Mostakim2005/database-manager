@@ -58,10 +58,10 @@ $stages = @(
     [ordered]@{ Name = '03 SQLite Compilation';        Command = 'python src/db_export.py' }
     [ordered]@{ Name = '04 SQLite Verification';       Command = 'python src/db_export.py --verify' }
     [ordered]@{ Name = '05 CLI Search Smoke Test';     Command = 'python src/server.py --cli && python src/compatibility_engine.py --demo && python src/compatibility_engine.py --demo --json && python src/catalog_classifier.py --games && python src/catalog_classifier.py --ai --chinese-oss && python src/catalog_classifier.py --media && python src/catalog_classifier.py --github && python src/media/cli.py --verify --json && python src/media/cli.py --doctor --json && python src/media/cli.py --check-links && python src/github/cli.py --verify --json && python src/github/cli.py --doctor --json && python src/scrapers/benchmark_ingest.py --verify && python src/db_verify.py --domain learning' }
-    [ordered]@{ Name = '06 Documentation Parity Check';Command = 'python -c "import pathlib, re; docs=[p.read_text(encoding=''utf-8'') for p in pathlib.Path(''docs'').glob(''*.md'')]; assert all(re.search(r''^### \['', d, re.M) for d in docs)"' }
+    [ordered]@{ Name = '06 Documentation Parity Check';Command = 'python scripts/validate-repo.py' }
     [ordered]@{ Name = '06b Multi-Domain Schema Verify';Command = 'python src/db_verify.py' }
     [ordered]@{ Name = '07 Unit & Regression Tests';   Command = 'python -m unittest discover -s tests -v' }
-    [ordered]@{ Name = '08 Doc & Anchor Parity';      Command = 'python tools/doc_parity_check.py' }
+    [ordered]@{ Name = '08 Doc & Anchor Parity';      Command = 'python scripts/validate-repo.py' }
 )
 
 $results = New-Object System.Collections.Generic.List[object]

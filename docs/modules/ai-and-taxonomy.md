@@ -3,7 +3,7 @@
 > Deep-dive companion to `docs/ARCHITECTURE.md`. Owns the AI matrix diagram, walkthroughs and `Code Anchors` for the `ai` domain.
 
 ## AI Model Matrix Pipeline
-Subsystem entry: `[SUBSYSTEM: AI-Model-Matrix-Pipeline]`
+Subsystem entry: `AI Model Matrix Pipeline`
 
 * **Plain-English Walkthrough:** Three live sources are fetched in one pass — OpenRouter for pricing (input, output, cache read, cache write) and context, Models.dev for capabilities, Artificial Analysis RSC payloads for concrete per-effort variants (`low`, `medium`, `high`, `xhigh`, `max`, `non-reasoning` with intelligence index, cost/task, time/task, speed, latency). They are reconciled with `data/ai/manual_overrides.json`, legacy generations are pruned so only strict current-gen entries survive, and the merged result is written to `data/ai/models_master.json` and compiled into `ai.sqlite` (`ai_models` + `ai_model_variants`). The dashboard (`web/ai/index.html`), Gemini 4 Matrix (`web/ai/viewers/gemini4_matrix.html`), and reusable Effort Explorer Shell (`web/ai/viewers/model_explorer_shell.html` / `src/ai_explorer.py`) hydrate directly from `/api/ai` (`models_master.json`) or injected snapshots with zero duplicate JSON files. Operator guide: `docs/modules/ai-runbook.md`.
 
@@ -47,7 +47,7 @@ flowchart LR
   * `data/ai/models_master.json :: aa_effort_benchmarks`
 
 ## Multi-Axis Catalog Taxonomy
-Subsystem entry: `[SUBSYSTEM: Multi-Axis-Catalog-Taxonomy-Engine]`
+Subsystem entry: `Multi Axis Catalog Taxonomy Engine`
 
 * **Plain-English Walkthrough:** Instead of one flat tag per record, classification reads declarative rules from `data/ai/taxonomy.json` and `data/games/taxonomy.json` and assigns several axes at once. An AI model gets an origin tier (Chinese open-weights versus Western frontier) alongside its capability band; a game gets pacing, perspective and strategy tier. Because the rules are data, adding a new axis is a JSON edit plus a classifier pass, not a schema migration.
 

@@ -3,7 +3,7 @@
 > Deep-dive companion to `docs/ARCHITECTURE.md`. Owns the PSU diagram, the plain-English walkthroughs, and every `Code Anchors` line for the `pc` domain. The entry summaries stay in `ARCHITECTURE.md` so the main map stays under 250 lines.
 
 ## PSU Transient Guard Engine
-Subsystem entry: `[SUBSYSTEM: PSU-Transient-Guard-Engine]`
+Subsystem entry: `PSU Transient Guard Engine`
 
 * **Plain-English Walkthrough:** You pick a candidate GPU. The engine reads its TDP, picks the transient multiplier for that power class, and computes a peak microsecond spike of GPU draw plus an 85W platform base. That peak — not the continuous wattage — is what it compares against the 550W single-rail ceiling. Below the ceiling you get a safe or caution badge; above it you get an explicit OCP trip risk.
 
@@ -36,7 +36,7 @@ flowchart LR
   * `web/pc/index.html :: updateCalculator`
 
 ## Full-Rig Compatibility Validator
-Subsystem entry: `[SUBSYSTEM: Full-Rig-Compatibility-Validator]`
+Subsystem entry: `Full Rig Compatibility Validator`
 
 * **Plain-English Walkthrough:** A whole build — CPU, motherboard, RAM, GPU, PSU, display, storage — goes in as one manifest. The engine walks physical and electrical rules in order: does the socket match, is the DDR generation supported, does the PCIe lane budget hold, does the transient-aware PSU check pass, and can the peripherals actually be cabled. Each rule emits a pass, a note, or a warning rather than stopping at the first problem, so you see every constraint in one report.
 
@@ -48,7 +48,7 @@ Subsystem entry: `[SUBSYSTEM: Full-Rig-Compatibility-Validator]`
   * `src/server.py :: DatabaseHandler.do_POST`
 
 ## Multi-Tier Scraper & BD Retail Sync
-Subsystem entry: `[SUBSYSTEM: Multi-Tier-Scraper-And-BD-Retail-Sync]`
+Subsystem entry: `Multi Tier Scraper And BD Retail Sync`
 
 * **Plain-English Walkthrough:** A target GPU list becomes a set of retailer search queries. Each fetch tries the lightest tier that works — stdlib `urllib` first, then `httpx` plus `selectolax`, then Scrapling when a site fights back. Extracted BDT prices are compared against the catalog and printed as a diff table; nothing is written until `--apply`, at which point the JSON catalog is updated and the SQLite copy is recompiled.
 
@@ -62,7 +62,7 @@ Subsystem entry: `[SUBSYSTEM: Multi-Tier-Scraper-And-BD-Retail-Sync]`
   * `src/scrapers/adapters.py :: parse_bd_retail_html`
 
 ## Multi-Site Scraping Pipeline
-Subsystem entry: `[SUBSYSTEM: Multi-Site-Scraping-Pipeline]`
+Subsystem entry: `Multi Site Scraping Pipeline`
 
 * **Plain-English Walkthrough:** Hardware, game and model catalogs each get reconciled from three or more independent sources so one bad page cannot corrupt the record. When retailers disagree by more than 20% the record is flagged for SKU review instead of silently resolved, because a dual-fan card and a triple-fan OC card are not the same product. Only after schema validation does `--apply` write to disk.
 

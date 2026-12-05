@@ -3,7 +3,7 @@
 > Deep-dive companion to `docs/ARCHITECTURE.md`. Owns the GitHub triage diagram, walkthroughs and `Code Anchors` for the `github` domain and the cross-domain SQLite hub.
 
 ## GitHub Repo Triage & CI Hub
-Subsystem entry: `[SUBSYSTEM: GitHub-Repo-Triage-And-CI-Hub]`
+Subsystem entry: `GitHub Repo Triage And CI Hub`
 
 * **Plain-English Walkthrough:** A bounded-concurrent scan calls `gh api` with a hard timeout, rate-limit/auth abort protection (preserving prior cache on partial failures), and writes only redacted, public-safe fields into `repos_public.json`, while the full picture including private repos, recent releases/tags, and local paths stays in gitignored cache files. Triage then buckets each repo by how recently it actually moved — comparing the newest commit against `pushed_at` so a settings bump cannot masquerade as activity. Local folders are validated and reconciled against the web view to surface deletions, dirty trees, local git tags, and ahead/behind drift, and the AI assistant talks to a loopback proxy that the backend owns, never the browser.
 
@@ -59,7 +59,7 @@ flowchart LR
   * `web/github/index.html :: checkServerCapabilities`
 
 ## Cross-Domain Federated Hub
-Subsystem entry: `[SUBSYSTEM: Cross-Domain-Federated-Hub]`
+Subsystem entry: `Cross Domain Federated Hub`
 
 * **Plain-English Walkthrough:** One in-memory SQLite connection attaches each compiled domain file that exists on disk and then installs the cross-domain views on top. Only `games` and `pc` are joined, because GPU tiers and frame rates genuinely belong together; `ai` is deliberately left out of any hardware view since cloud model pricing has nothing to do with local VRAM. Alias resolution happens before any file is opened, so `/api/domain/learning` finds `book` without a second lookup table.
 

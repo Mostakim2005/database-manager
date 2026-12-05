@@ -70,7 +70,7 @@ jobs:
       - name: 6. Structure, UTF-8 & Doc/Anchor Parity Checks
         run: |
           set -o pipefail
-          python tools/doc_parity_check.py 2>&1 | tee .ci-logs/06-doc-parity.log
+          python scripts/validate-repo.py 2>&1 | tee .ci-logs/06-doc-parity.log
 
       - name: 6b. Multi-Domain Schema Verification
         run: |
@@ -85,89 +85,7 @@ jobs:
       - name: Generate patch-ready CI failure report
         if: failure()
         shell: bash
-        run: |
-          python3 - <<'PY'
-          import datetime
-          import os
-          import pathlib
-          import re
-          import subprocess
-
-          repo_slug = os.environ.get("GITHUB_REPOSITORY", "unknown/repo").split("/")[-1]
-          repo_title = " ".join(w.capitalize() for w in re.split(r"[-_]+", repo_slug) if w) or repo_slug
-          report_dir = pathlib.Path(".ci-report")
-          report_dir.mkdir(exist_ok=True)
-          report_name = f"{repo_title} - CI Failure Report.md"
-          report_path = report_dir / report_name
-
-          def run_cmd(cmd):
-              proc = subprocess.run(cmd, capture_output=True, text=True)
-              return proc.stdout.strip()
-
-          branch = os.environ.get("GITHUB_REF_NAME", "unknown")
-          sha = os.environ.get("GITHUB_SHA", "unknown")
-          short_sha = sha[:8]
-          run_url = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/{os.environ.get('GITHUB_RUN_ID', '')}"
-          timestamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-
-          commit_msg = run_cmd(["git", "log", "-1", "--pretty=%s"])
-          diff_stat = run_cmd(["git", "show", "--stat", "--no-color", "--format=", "HEAD"])
-          diff_patch = run_cmd(["git", "show", "--no-color", "--format=", "HEAD"])
-          if len(diff_patch) > 12000:
-              diff_patch = diff_patch[:12000] + "\n... [diff truncated for size; inspect full commit in repo] ..."
-
-          log_dir = pathlib.Path(".ci-logs")
-          log_files = sorted(log_dir.glob("*.log")) if log_dir.is_dir() else []
-          last_log_name = log_files[-1].name if log_files else "none"
-
-          sections = [
-              f"# {repo_title} - CI Failure Report",
-              "",
-              "## Metadata",
-              "| Field | Value |",
-              "| :--- | :--- |",
-              f"| **Repository** | `{os.environ.get('GITHUB_REPOSITORY', '')}` (`{repo_title}`) |",
-              f"| **Branch / Ref** | `{branch}` |",
-              f"| **Commit** | `{short_sha}` (`{sha}`) — {commit_msg} |",
-              f"| **Job** | `{os.environ.get('GITHUB_JOB', 'verify')}` |",
-              f"| **Last Executed Stage Log** | `{last_log_name}` |",
-              f"| **Workflow Run** | {run_url} |",
-              f"| **Generated** | {timestamp} |",
-              "",
-              "## Triggering Commit Summary (`git show --stat`)",
-              "```text",
-              diff_stat or "(no diff stat available)",
-              "```",
-              "",
-              "## Stage Logs (Most Recent Last)",
-          ]
-
-          if not log_files:
-              sections.append("*(no stage log files captured in `.ci-logs/`)*")
-          else:
-              for lf in log_files:
-                  content = lf.read_text(encoding="utf-8", errors="replace").strip()
-                  sections.append(f"### Stage: `{lf.name}`")
-                  sections.append("```text")
-                  sections.append(content or "(empty log)")
-                  sections.append("```")
-                  sections.append("")
-
-          sections.extend([
-              "## Triggering Commit Full Patch (`git show`)",
-              "```diff",
-              diff_patch or "# (no diff available)",
-              "```",
-              "",
-              "## Actionable Next Steps",
-              f"1. Download `{report_name}` directly to `%USERPROFILE%\\Downloads\\`.",
-              f"2. Inspect the failing stage above and reproduce locally via `local-ci.ps1`.",
-              "3. Commit the fix and push to re-trigger CI.",
-          ])
-
-          report_path.write_text("\n".join(sections), encoding="utf-8")
-          print(f"Generated patch-ready failure report at: {report_path}")
-          PY
+        run: python3 scripts/report-ci-failure.py --mode github
 
       - name: Upload patch-ready CI failure report
         if: failure()
