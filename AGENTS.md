@@ -2,6 +2,7 @@
 > Inherits universal operating rules, tool routing, security boundaries, and delivery workflow from global `AGENTS.md`. Do not duplicate those rules here.
 
 ## 1. Run & Recover
+- **Health & Diagnostics:** `.\doctor.bat` (or `.\doctor.bat --smoke` / `.\doctor.bat --json`; full guide in `docs/RUNBOOK.md`)
 - **Start local server (`:8770`):** `start-server.bat` (or `python src/server.py`)
 - **CLI smoke test:** `run-cli.bat` (or `python src/server.py --cli`)
 - **Compile & verify SQLite:** `python src/db_export.py` then `python src/db_export.py --verify`

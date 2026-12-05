@@ -91,6 +91,93 @@ def inspect_github_doctor(repos: list[dict[str, Any]], include_local: bool = Fal
     }
 
 
+def inspect_release_status(
+    repos: list[dict[str, Any]],
+    include_local: bool = True,
+    min_unreleased: int = 1,
+) -> dict[str, Any]:
+    """Return repos sorted by unreleased_commits_count descending alongside CI & local sync status."""
+    local_map: dict[str, dict[str, Any]] = {}
+    local_only: list[dict[str, Any]] = []
+    local_counts: dict[str, Any] | None = None
+
+    if include_local:
+        ls = reconcile_local_with_web(repos, previous_state=load_sync_state())
+        local_counts = ls.get("counts")
+        for bucket, status_label in (("synced", "synced"), ("dirty_or_ahead", "dirty_or_ahead")):
+            for item in ls.get(bucket) or []:
+                rname = str(
+                    item.get("github_name")
+                    or item.get("matched_repo")
+                    or item.get("repo_name")
+                    or item.get("name")
+                    or ""
+                ).split("/")[-1].lower()
+                if rname:
+                    local_map[rname] = {
+                        "local_status": status_label,
+                        "dirty_files": int(item.get("dirty_count") or len(item.get("dirty_files") or []) or 0),
+                        "ahead_by": int(item.get("ahead") or item.get("ahead_by") or 0),
+                        "local_path": item.get("path"),
+                    }
+        for item in ls.get("web_only") or []:
+            rname = str(item.get("name") or "").lower()
+            if rname and rname not in local_map:
+                local_map[rname] = {"local_status": "web_only", "dirty_files": 0, "ahead_by": 0, "local_path": None}
+        for item in ls.get("local_only") or []:
+            local_only.append(
+                {
+                    "name": item.get("name") or item.get("folder"),
+                    "path": item.get("path"),
+                    "branch": item.get("branch"),
+                    "dirty_files": int(item.get("dirty_count") or len(item.get("dirty_files") or []) or 0),
+                }
+            )
+
+    rows: list[dict[str, Any]] = []
+    failing_ci = 0
+    for r in repos:
+        run = r.get("latest_run") or {}
+        conc = run.get("conclusion") or "none"
+        if conc in ("failure", "cancelled", "timed_out", "action_required"):
+            failing_ci += 1
+        unrel = int(r.get("unreleased_commits_count") or 0)
+        if unrel < min_unreleased:
+            continue
+        rel = r.get("latest_release") or {}
+        raw_tag = r.get("latest_tag")
+        tag_str = raw_tag.get("name") if isinstance(raw_tag, dict) else raw_tag
+        tag = str(rel.get("tag_name") or tag_str or "none")
+        rname = str(r.get("name") or "")
+        linfo = local_map.get(rname.lower(), {"local_status": "unknown", "dirty_files": 0, "ahead_by": 0, "local_path": None})
+        rows.append(
+            {
+                "name": rname,
+                "is_private": bool(r.get("is_private")),
+                "is_fork": bool(r.get("is_fork")),
+                "latest_release_tag": tag,
+                "unreleased_commits_count": unrel,
+                "unbuilt_commits_count": int(r.get("unbuilt_commits_count") or 0),
+                "ci_conclusion": conc,
+                "local_status": linfo["local_status"],
+                "dirty_files": linfo["dirty_files"],
+                "ahead_by": linfo["ahead_by"],
+                "pushed_at": r.get("pushed_at"),
+            }
+        )
+
+    rows.sort(key=lambda x: (-x["unreleased_commits_count"], x["name"].lower()))
+    return {
+        "total_repos": len(repos),
+        "min_unreleased": min_unreleased,
+        "needs_release_count": len(rows),
+        "failing_ci_count": failing_ci,
+        "local_sync_counts": local_counts,
+        "release_candidates": rows,
+        "local_only_repos": local_only,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="GitHub Repositories Domain CLI (Database Manager)")
     parser.add_argument("--verify", action="store_true", help="Verify cached/public repo inventory & triage metrics")
@@ -101,16 +188,36 @@ def main() -> None:
     parser.add_argument("--export", action="store_true", help="Export Markdown activity & CI report to Downloads")
     parser.add_argument("--out", help="Custom destination file path for --export")
     parser.add_argument("--doctor", action="store_true", help="Audit CI failures, fork drift, local sync, and unbuilt commits")
+    parser.add_argument("--releases", action="store_true", help="List repos sorted by unreleased commits since last release")
+    parser.add_argument("--min-unreleased", type=int, default=1, help="Minimum unreleased commits to include in --releases (default 1)")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     args = parser.parse_args()
 
     repos = scan_all_repositories(force_refresh=args.refresh, include_local=not args.no_local)
     if args.update_public:
         pub_path = write_public_snapshot(repos)
-        if not args.export and not args.doctor and not args.verify and not args.check_local:
+        if not args.export and not args.doctor and not args.verify and not args.check_local and not args.releases:
             payload = {"updated_public_snapshot": str(pub_path), "public_count": sum(1 for r in repos if not r.get("is_private"))}
             print(json.dumps(payload, indent=2) if args.json else f"Updated public snapshot: {pub_path} ({payload['public_count']} repos)")
             return
+
+    if args.releases:
+        report = inspect_release_status(repos, include_local=not args.no_local, min_unreleased=args.min_unreleased)
+        if args.json:
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+        else:
+            print(f"\n=== GitHub Release Candidates (>= {args.min_unreleased} unreleased commit(s)) ===")
+            for row in report["release_candidates"]:
+                vis = "private" if row["is_private"] else ("fork" if row["is_fork"] else "public")
+                print(
+                    f"  {row['name']:28s} | +{row['unreleased_commits_count']:3d} since {row['latest_release_tag']:10s} | "
+                    f"CI={row['ci_conclusion']:8s} | local={row['local_status']:14s} ({vis})"
+                )
+            if report["local_only_repos"]:
+                print(f"\nLocal-Only Repos ({len(report['local_only_repos'])}):")
+                for lo in report["local_only_repos"]:
+                    print(f"  - {lo['name']} (branch={lo['branch']}, dirty={lo['dirty_files']})")
+        return
 
     if args.check_local:
         report = run_local_sync_check(repos=repos, persist=True)

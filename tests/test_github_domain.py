@@ -525,6 +525,45 @@ class TestGitHubDomain(unittest.TestCase):
             finally:
                 conn.close()
 
+    def test_inspect_release_status_sorts_and_filters(self) -> None:
+        from github import cli as github_cli
+
+        sample_repos = [
+            {
+                "name": "repo-few",
+                "is_private": False,
+                "is_fork": False,
+                "latest_release": {"tag_name": "v1.0.0"},
+                "unreleased_commits_count": 2,
+                "unbuilt_commits_count": 0,
+                "latest_run": {"conclusion": "success"},
+            },
+            {
+                "name": "repo-many",
+                "is_private": False,
+                "is_fork": False,
+                "latest_release": None,
+                "latest_tag": "v0.9.0",
+                "unreleased_commits_count": 15,
+                "unbuilt_commits_count": 1,
+                "latest_run": None,
+            },
+            {
+                "name": "repo-clean",
+                "is_private": False,
+                "is_fork": False,
+                "latest_release": {"tag_name": "v2.0.0"},
+                "unreleased_commits_count": 0,
+                "unbuilt_commits_count": 0,
+                "latest_run": {"conclusion": "success"},
+            },
+        ]
+        res = github_cli.inspect_release_status(sample_repos, include_local=False, min_unreleased=1)
+        self.assertEqual(res["needs_release_count"], 2)
+        self.assertEqual([r["name"] for r in res["release_candidates"]], ["repo-many", "repo-few"])
+        self.assertEqual(res["release_candidates"][0]["latest_release_tag"], "v0.9.0")
+        self.assertEqual(res["release_candidates"][0]["ci_conclusion"], "none")
+
 
 if __name__ == "__main__":
     unittest.main()
