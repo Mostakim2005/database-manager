@@ -12,7 +12,7 @@
 | **Cross-session explorer prefs** | `~/.local/share/llm-explorer-prefs.json` via `GET/POST /api/ai/prefs` (portal) & `/api/prefs` (Antigravity sidecar) |
 | **Manual model/effort overrides** | `data/ai/manual_overrides.json` (survives live refreshes) |
 | **Master catalog & SQLite** | `data/ai/models_master.json`, `data/ai/ai.sqlite` (`ai_models` + `ai_model_variants`) |
-| **Cross-harness `llm` plugin** | `%USERPROFILE%\.agent-templates\plugins\llm\` -> `~/.gemini/config/plugins/llm/` |
+| **Cross-harness `llm` plugin** | `%USERPROFILE%\.agent-framework\plugins\llm\` -> `~/.gemini/config/plugins/llm/` |
 
 ## 2. Standard Operations (Copy-Paste Recipes)
 

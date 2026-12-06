@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage 9 structure, UTF-8 and doc/anchor parity checks.
 
-Mirrors the `.agent-templates` Stage 9 validator for this repository:
+Mirrors the `.agent-framework` Stage 9 validator for this repository:
   * every tracked text file must be UTF-8 without BOM (JSON must also parse)
   * no HTML or disposable reports committed under docs/
   * every doc item uses `### [TYPE: Slug] | Aliases: ...` immediately followed by

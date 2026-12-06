@@ -7,7 +7,7 @@
 - **CLI smoke test:** `run-cli.bat` (or `python src/server.py --cli`)
 - **Compile & verify SQLite:** `python src/db_export.py` then `python src/db_export.py --verify`
 - **Smoke check:** `python scripts/validate-repo.py` and `python -m unittest discover -s tests -q`.
-- **Doc Impact Check:** `python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .`
+- **Doc Impact Check:** `python "%USERPROFILE%\.agent-framework\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .`
 
 ## 2. Repository Identity & Stack
 - **Project Name:** Database Manager
