@@ -14,6 +14,7 @@
     </span>
     <div class="games-mode-tabs" role="tablist" aria-label="Games views">
       <button id="tab-library" class="mode-tab-btn active" type="button" role="tab">My Library &amp; 8-GPU Benchmarks</button>
+      <button id="tab-deals" class="mode-tab-btn" type="button" role="tab">Deals Radar (BD/USD)</button>
       <button id="tab-awards" class="mode-tab-btn" type="button" role="tab">Game Awards (2011–2026) &amp; Port Watch</button>
     </div>
   </header>
@@ -163,6 +164,46 @@
     <main id="awards-results"></main>
   </section>
 
+  <section id="deals-section" hidden>
+    <div class="toolbar" id="deals-toolbar">
+      <input id="deals-search" type="search" placeholder="Search discounted games, tags, or friend owner…">
+      <select id="deals-profile" aria-label="Deals rule profile filter">
+        <option value="all">All Rule Profiles</option>
+      </select>
+      <select id="deals-mode" aria-label="Play mode filter">
+        <option value="all">Play Mode: Any</option>
+        <option value="single-player">Single-player</option>
+        <option value="online co-op">Online Co-op</option>
+        <option value="local co-op">Local Co-op</option>
+        <option value="pvp">PvP</option>
+      </select>
+      <select id="deals-max-price" aria-label="Max price filter">
+        <option value="">Max Price: Config</option>
+        <option value="5">Under $5</option>
+        <option value="10">Under $10</option>
+        <option value="15">Under $15</option>
+        <option value="20">Under $20</option>
+      </select>
+      <select id="deals-gpu" aria-label="Deals GPU simulator">
+        <option value="none">GPU: my Vega 7 iGPU</option>
+      </select>
+      <label class="deal-toggle"><input id="deals-hide-friend-solo" type="checkbox" checked> Hide Friend-Owned Solo</label>
+      <label class="deal-toggle"><input id="deals-hide-me" type="checkbox" checked> Hide Owned by Me</label>
+      <label class="deal-toggle"><input id="deals-atl-only" type="checkbox"> ATL / Free Only</label>
+      <label class="deal-toggle"><input id="deals-awards-only" type="checkbox"> Award Winners Only</label>
+      <button id="deals-refresh" type="button">Refresh Live Deals</button>
+      <button id="deals-edit-profiles" type="button">Edit Filter Profiles</button>
+      <span id="deals-count"></span>
+      <button id="deals-reset" type="button">Reset filters</button>
+    </div>
+    <div id="deals-progress" class="awards-progress" hidden aria-live="polite">
+      <span id="deals-progress-msg">Scanning BD/USD deals...</span>
+      <button id="deals-cancel" type="button">Cancel</button>
+    </div>
+    <div class="stats" id="deals-stats" aria-live="polite"></div>
+    <main id="deals-results"></main>
+  </section>
+
   <div id="detail"></div>
 
   <script src="data/games.js"></script>
@@ -170,6 +211,7 @@
   <script src="js/render.js"></script>
   <script src="js/app.js"></script>
   <script src="js/awards.js"></script>
+  <script src="js/deals.js"></script>
   <script src="../shared/nav.js"></script>
 </body>
 </html>

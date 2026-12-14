@@ -1,0 +1,63 @@
+name: Games Deal Radar Daily Digest
+
+on:
+  schedule:
+    # Daily at 15:00 UTC (21:00 Asia/Dhaka)
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: games-deal-digest
+  cancel-in-progress: true
+
+jobs:
+  daily-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Restore deduplication state (seen_deals.json)
+        uses: actions/cache@v4
+        with:
+          path: data/games/seen_deals.json
+          key: games-seen-deals-${{ github.run_id }}
+          restore-keys: |
+            games-seen-deals-
+
+      - name: Run BD/USD Steam Deal Radar & Telegram Digest
+        env:
+          ITAD_API_KEY: ${{ secrets.ITAD_API_KEY }}
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+          MY_STEAM_ID64: ${{ secrets.MY_STEAM_ID64 }}
+          FRIENDS_JSON: ${{ secrets.FRIENDS_JSON }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python src/scrapers/steam_deal_radar.py --notify-telegram --public-snapshot --limit 40
+
+      - name: Weekly Console-Exclusive PC Port Watch (Sundays)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        run: |
+          python src/scrapers/tga_port_watch.py --apply --limit 15
+
+      - name: Commit sanitized public snapshot (keeps scheduled workflow active)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/games/deals_public_snapshot.json data/games/game_awards.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(games): refresh sanitized deal radar snapshot [skip ci]"
+            git push
+          else
+            echo "No snapshot changes to commit."
+          fi

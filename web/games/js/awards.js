@@ -481,20 +481,24 @@
 
   function switchMode(mode) {
     var libTab = document.getElementById("tab-library");
+    var dealsTab = document.getElementById("tab-deals");
     var awTab = document.getElementById("tab-awards");
-    var libControls = document.querySelector(".toolbar:not(#awards-toolbar)");
+    var libControls = document.querySelector(".toolbar:not(#awards-toolbar):not(#deals-toolbar)");
     var libStats = document.getElementById("stats");
     var libAdv = document.getElementById("storage-advisor");
     var libMain = document.getElementById("results");
+    var dealsSec = document.getElementById("deals-section");
     var awSec = document.getElementById("awards-section");
 
     var isAwards = mode === "awards";
-    if (libTab) libTab.classList.toggle("active", !isAwards);
+    if (libTab) libTab.classList.toggle("active", mode === "library");
+    if (dealsTab) dealsTab.classList.toggle("active", mode === "deals");
     if (awTab) awTab.classList.toggle("active", isAwards);
-    if (libControls) libControls.hidden = isAwards;
-    if (libStats) libStats.hidden = isAwards;
-    if (libAdv) libAdv.hidden = isAwards;
-    if (libMain) libMain.hidden = isAwards;
+    if (libControls) libControls.hidden = mode !== "library";
+    if (libStats) libStats.hidden = mode !== "library";
+    if (libAdv) libAdv.hidden = mode !== "library";
+    if (libMain) libMain.hidden = mode !== "library";
+    if (dealsSec) dealsSec.hidden = mode !== "deals";
     if (awSec) awSec.hidden = !isAwards;
 
     if (isAwards) {

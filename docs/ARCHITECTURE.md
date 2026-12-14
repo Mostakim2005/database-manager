@@ -103,7 +103,7 @@ Reconciles live pricing, hardware specs and LLM telemetry across three or more i
 * **Deep Dive:** `docs/modules/pc-compatibility-and-psu.md`
 
 ### GameRank Compatibility Engine
-Heuristic scoring, storage advice, 15-year Game Awards + console-exclusive PC port watch (`2011–2026`), and the 8-GPU progressive benchmark table that evaluates owned, wishlist, and award titles against a Ryzen 5 5600GT baseline and simulated upgrades.
+Heuristic scoring, storage advice, 15-year Game Awards + console-exclusive PC port watch (`2011–2026`), category-aware `BD / USD` Steam Deal Radar with friend ownership tagging + Telegram daily digest, and the 8-GPU progressive benchmark table that evaluates owned, wishlist, deal, and award titles against a Ryzen 5 5600GT baseline and simulated upgrades.
 * **Deep Dive:** `docs/modules/games-and-benchmarks.md` (diagram + code anchors)
 
 ### AI Model Matrix Pipeline

@@ -1,0 +1,242 @@
+{
+  "version": "1.0.0",
+  "globals": {
+    "country": "BD",
+    "currency": "USD",
+    "max_price_usd": 20.0,
+    "min_discount_pct": 50,
+    "include_historical_lows": true,
+    "include_free_to_keep": true,
+    "exclude_types": [
+      "dlc",
+      "music",
+      "video",
+      "mod",
+      "demo"
+    ],
+    "blocked_tags": [
+      "Idle",
+      "Clicker",
+      "Sexual Content",
+      "NSFW"
+    ],
+    "wishlist_bypass_discovery_filters": true,
+    "dedup_cooldown_days": 14
+  },
+  "profiles": [
+    {
+      "id": "battle_royale_large_pvp",
+      "label": "Battle Royale & Large-Lobby PvP",
+      "enabled": true,
+      "match": {
+        "any_tags": [
+          "Battle Royale",
+          "Extraction Shooter",
+          "Massively Multiplayer"
+        ],
+        "any_modes": [
+          "PvP",
+          "Online PvP"
+        ],
+        "any_genres": []
+      },
+      "rules": {
+        "ignore_ccu_decay": false,
+        "min_ccu": 2500,
+        "min_retention_ratio": 0.25,
+        "min_overall_review_pct": 70,
+        "min_recent_review_pct": 70,
+        "min_review_count": 1000,
+        "min_median_playtime_hours": 0
+      }
+    },
+    {
+      "id": "squad_tactical_pvp",
+      "label": "Squad / Matchmaking PvP Shooters",
+      "enabled": true,
+      "match": {
+        "any_tags": [
+          "FPS",
+          "Third-Person Shooter",
+          "Tactical",
+          "Arena Shooter",
+          "Shooter"
+        ],
+        "any_modes": [
+          "PvP",
+          "Online PvP"
+        ],
+        "any_genres": []
+      },
+      "rules": {
+        "ignore_ccu_decay": false,
+        "min_ccu": 500,
+        "min_retention_ratio": 0.2,
+        "min_overall_review_pct": 75,
+        "min_recent_review_pct": 70,
+        "min_review_count": 500,
+        "min_median_playtime_hours": 0
+      }
+    },
+    {
+      "id": "coop_friends_party",
+      "label": "Co-op / Party / Friends Games",
+      "enabled": true,
+      "match": {
+        "any_tags": [
+          "Co-op",
+          "Online Co-Op",
+          "Party Game",
+          "Comedy",
+          "Horror"
+        ],
+        "any_modes": [
+          "Online Co-op",
+          "Co-op",
+          "LAN Co-op"
+        ],
+        "any_genres": []
+      },
+      "rules": {
+        "ignore_ccu_decay": false,
+        "min_ccu": 30,
+        "min_retention_ratio": 0.0,
+        "min_overall_review_pct": 82,
+        "min_recent_review_pct": 75,
+        "min_review_count": 50,
+        "min_median_playtime_hours": 0
+      }
+    },
+    {
+      "id": "sports_racing",
+      "label": "Sports & Racing",
+      "enabled": true,
+      "match": {
+        "any_tags": [
+          "Sports",
+          "Racing",
+          "Driving"
+        ],
+        "any_modes": [],
+        "any_genres": [
+          "Sports",
+          "Racing"
+        ]
+      },
+      "rules": {
+        "ignore_ccu_decay": false,
+        "min_ccu": 150,
+        "min_retention_ratio": 0.0,
+        "min_overall_review_pct": 65,
+        "min_recent_review_pct": 60,
+        "min_review_count": 300,
+        "min_median_playtime_hours": 0
+      }
+    },
+    {
+      "id": "open_world_sandbox_rpg",
+      "label": "Open-World & Sandbox RPG",
+      "enabled": true,
+      "match": {
+        "any_tags": [
+          "Open World",
+          "Sandbox",
+          "RPG",
+          "Action RPG"
+        ],
+        "any_modes": [],
+        "any_genres": [
+          "RPG"
+        ]
+      },
+      "rules": {
+        "ignore_ccu_decay": true,
+        "min_ccu": 0,
+        "min_retention_ratio": 0.0,
+        "min_overall_review_pct": 80,
+        "min_recent_review_pct": 75,
+        "min_review_count": 500,
+        "min_median_playtime_hours": 10
+      }
+    },
+    {
+      "id": "story_mystery_horror",
+      "label": "Story-Rich / Mystery / Solo Horror",
+      "enabled": true,
+      "match": {
+        "any_tags": [
+          "Story Rich",
+          "Mystery",
+          "Psychological Horror",
+          "Narrative",
+          "Detective"
+        ],
+        "any_modes": [],
+        "any_genres": [
+          "Adventure"
+        ]
+      },
+      "rules": {
+        "ignore_ccu_decay": true,
+        "min_ccu": 0,
+        "min_retention_ratio": 0.0,
+        "min_overall_review_pct": 84,
+        "min_recent_review_pct": 80,
+        "min_review_count": 200,
+        "min_median_playtime_hours": 3
+      }
+    },
+    {
+      "id": "strategy_rts_sim",
+      "label": "Strategy / RTS / Sim",
+      "enabled": true,
+      "match": {
+        "any_tags": [
+          "RTS",
+          "Grand Strategy",
+          "4X",
+          "Colony Sim",
+          "Strategy"
+        ],
+        "any_modes": [],
+        "any_genres": [
+          "Strategy",
+          "Simulation"
+        ]
+      },
+      "rules": {
+        "ignore_ccu_decay": false,
+        "min_ccu": 50,
+        "min_retention_ratio": 0.0,
+        "min_overall_review_pct": 80,
+        "min_recent_review_pct": 75,
+        "min_review_count": 300,
+        "min_median_playtime_hours": 0
+      }
+    },
+    {
+      "id": "new_rising_indie",
+      "label": "New & Rising Unique Indies",
+      "enabled": true,
+      "match": {
+        "max_age_days": 120,
+        "any_tags": [
+          "Indie"
+        ],
+        "any_modes": [],
+        "any_genres": [
+          "Indie"
+        ]
+      },
+      "rules": {
+        "ignore_ccu_decay": true,
+        "min_ccu": 0,
+        "min_retention_ratio": 0.0,
+        "min_overall_review_pct": 85,
+        "min_recent_review_pct": 85,
+        "min_review_count": 30,
+        "min_median_playtime_hours": 0
+      }
+    }
+  ]
+}

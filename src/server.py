@@ -158,6 +158,19 @@ def load_game_awards_data() -> list[dict[str, Any]]:
     return []
 
 
+def load_deals_radar_data() -> dict[str, Any]:
+    """Load Steam Deal Radar results from gitignored live cache or sanitized snapshot."""
+    for path in (DATA_DIR / "games" / "deals_live_cache.json", DATA_DIR / "games" / "deals_public_snapshot.json"):
+        if path.exists():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    return data
+            except Exception as e:
+                sys.stderr.write(f"[ERROR] Failed to load deals from {path}: {e}\n")
+    return {"updated_at": None, "country": "BD", "currency": "USD", "matched_count": 0, "deals": []}
+
+
 def load_game_benchmarks_data() -> list[dict[str, Any]]:
     """Load measured FPS benchmarks from `data/games/benchmarks.csv`."""
     csv_path = DATA_DIR / "games" / "benchmarks.csv"
@@ -512,6 +525,57 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
         if url_path == "/api/games/awards/port-status":
             from scrapers.tga_port_watch import get_port_watch_status
             self._send_json(get_port_watch_status())
+            return
+
+        if url_path == "/api/games/deals":
+            qs = parse_qs(urlparse(self.path).query)
+            payload = load_deals_radar_data()
+            deals = list(payload.get("deals") or [])
+            prof_f = qs.get("profile", [""])[0].strip().lower()
+            mode_f = qs.get("mode", [""])[0].strip().lower()
+            hide_friend_solo = qs.get("hide_friend_solo", ["false"])[0].lower() in ("true", "1", "yes")
+            hide_owned_me = qs.get("hide_owned_me", ["false"])[0].lower() in ("true", "1", "yes")
+            atl_only = qs.get("atl_only", ["false"])[0].lower() in ("true", "1", "yes")
+            awards_only = qs.get("awards_only", ["false"])[0].lower() in ("true", "1", "yes")
+            max_p_raw = qs.get("max_price", [""])[0].strip()
+            q = qs.get("q", [""])[0].strip().lower()
+
+            if prof_f and prof_f != "all":
+                deals = [d for d in deals if prof_f in [str(p).lower() for p in (d.get("matched_profiles") or [])]]
+            if mode_f and mode_f != "all":
+                deals = [d for d in deals if any(mode_f in str(m).lower() for m in (d.get("play_modes") or []))]
+            if hide_friend_solo:
+                deals = [d for d in deals if not d.get("friend_owned_solo")]
+            if hide_owned_me:
+                deals = [d for d in deals if "You" not in (d.get("owned_by") or [])]
+            if atl_only:
+                deals = [d for d in deals if d.get("is_historical_low") or d.get("is_free_to_keep")]
+            if awards_only:
+                deals = [d for d in deals if d.get("award_badges")]
+            if max_p_raw:
+                try:
+                    mp = float(max_p_raw)
+                    deals = [d for d in deals if float(d.get("price_usd") or 0.0) <= mp]
+                except ValueError:
+                    pass
+            if q:
+                deals = [
+                    d for d in deals
+                    if q in str(d.get("title", "")).lower()
+                    or any(q in str(t).lower() for t in (d.get("tags") or []))
+                    or any(q in str(o).lower() for o in (d.get("owned_by") or []))
+                ]
+            self._send_json({**payload, "filtered_count": len(deals), "deals": deals})
+            return
+
+        if url_path == "/api/games/deals/status":
+            from scrapers.steam_deal_radar import get_deals_refresh_status
+            self._send_json(get_deals_refresh_status())
+            return
+
+        if url_path == "/api/games/deal-profiles":
+            from scrapers.steam_deal_radar import load_deal_config
+            self._send_json(load_deal_config())
             return
 
         # --- AI Models Domain (Pricing & Benchmarks only; decoupled from VRAM) ---
@@ -884,6 +948,10 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
             return False, "Forbidden: non-loopback Referer header"
         return True, ""
 
+    def do_PUT(self) -> None:
+        """Route CSRF-guarded PUT requests (e.g. /api/games/deal-profiles) through do_POST."""
+        self.do_POST()
+
     def do_POST(self) -> None:
         """Handle CSRF-guarded local POST actions for GitHub refresh and report export."""
         ok, reason = self._is_authorized_local_post()
@@ -1134,6 +1202,83 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
             )
             apply_games_update(updated_games)
             self._send_json({"status": "ok", "game": new_rec, "award_id": award_id})
+            return
+
+        if url_path == "/api/games/deals/refresh":
+            from scrapers.steam_deal_radar import run_deal_radar, start_background_deals_refresh
+            is_async = qs.get("async", ["true"])[0].lower() in ("true", "1", "yes") or bool(payload.get("async", True))
+            limit_raw = payload.get("limit") if "limit" in payload else qs.get("limit", ["35"])[0]
+            try:
+                limit = max(1, min(150, int(limit_raw)))
+            except (TypeError, ValueError):
+                limit = 35
+            notify_tg = str(payload.get("notify_telegram", qs.get("notify_telegram", ["false"])[0])).lower() in ("true", "1", "yes")
+            try:
+                if is_async:
+                    job = start_background_deals_refresh(limit=limit, notify_telegram=notify_tg)
+                    self._send_json(job, status=202)
+                    return
+                res = run_deal_radar(offline=False, limit=limit, notify_telegram=notify_tg)
+                self._send_json({"status": "ok", **res})
+            except RuntimeError as exc:
+                self._send_json({"status": "busy", "error": str(exc)}, status=409)
+            return
+
+        if url_path == "/api/games/deals/cancel":
+            from scrapers.steam_deal_radar import cancel_background_deals_refresh
+            self._send_json(cancel_background_deals_refresh())
+            return
+
+        if url_path == "/api/games/deal-profiles":
+            from scrapers.steam_deal_radar import save_deal_config
+            try:
+                saved = save_deal_config(payload)
+                self._send_json({"status": "ok", "config": saved})
+            except ValueError as exc:
+                self._send_json({"status": "error", "error": str(exc)}, status=400)
+            return
+
+        if url_path == "/api/games/add-from-deal":
+            from scrapers.multi_site_games import (
+                apply_games_update,
+                build_record_from_steam,
+                fetch_steam_metadata,
+                normalize_game_record,
+            )
+            appid_raw = payload.get("appid") or qs.get("appid", [""])[0]
+            if not str(appid_raw).strip().isdigit():
+                self._send_json({"status": "error", "error": "Valid Steam appid is required"}, status=400)
+                return
+            appid = int(str(appid_raw).strip())
+            deals_data = load_deals_radar_data().get("deals") or []
+            deal_obj = next((d for d in deals_data if int(d.get("appid") or 0) == appid), None)
+            title = str((deal_obj or {}).get("title") or payload.get("title") or f"App {appid}")
+            try:
+                steam_info = fetch_steam_metadata(appid)
+                new_rec = build_record_from_steam(title, steam_info, ownership="wishlist")
+            except Exception:
+                new_rec = normalize_game_record(
+                    {
+                        "name": title,
+                        "genre": (deal_obj or {}).get("mapped_genre") or "action-adventure",
+                        "setting": (deal_obj or {}).get("mapped_setting") or "realistic-modern",
+                        "ownership": "wishlist",
+                        "steamAppId": appid,
+                        "priceModel": "f2p" if float((deal_obj or {}).get("price_usd") or 0) == 0 else "paid",
+                        "priceUsd": float((deal_obj or {}).get("price_usd") or 0.0),
+                        "installGB": float((deal_obj or {}).get("installGB") or 15.0),
+                        "cpuDemand": (deal_obj or {}).get("cpuDemand") or "medium",
+                        "gpuMinTier": float((deal_obj or {}).get("gpuMinTier") or 2.5),
+                        "gpuRecTier": float((deal_obj or {}).get("gpuRecTier") or 4.5),
+                        "specs": (deal_obj or {}).get("specs") or {},
+                    },
+                    default_ownership="wishlist",
+                )
+            games = load_games_data()
+            by_id = {g["id"]: normalize_game_record(g) for g in games if isinstance(g, dict) and g.get("id")}
+            by_id[new_rec["id"]] = new_rec
+            apply_games_update(list(by_id.values()))
+            self._send_json({"status": "ok", "game": new_rec})
             return
 
         if url_path == "/api/media/status":

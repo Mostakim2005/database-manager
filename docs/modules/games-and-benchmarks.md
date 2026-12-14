@@ -67,3 +67,16 @@ Subsystem entry: `GameRank Compatibility Engine`
   * `src/db_hub.py :: query_game_awards_by_gpu`
   * `src/db_verify.py :: verify_domain`
   * `src/server.py :: load_game_awards_data`
+
+## Steam Deal Radar (`BD/USD`), Friend Tagging & Telegram Digest
+Subsystem entry: `GameRank Compatibility Engine`
+
+* **Plain-English Walkthrough:** `steam_deal_radar.py` discovers active Steam deals and Free-to-Keep giveaways across CheapShark, IsThereAnyDeal API v2 (`country="BD"`), and public Steam Wishlists, caches `appdetails?cc=bd` in gitignored `deals_cache.sqlite` (14-day TTL), and hydrates live CCU, ITAD `players.recent/peak` retention, overall vs. recent Steam reviews, median reviewer playtime, and inferred GPU tiers. `evaluate_deal_against_config` applies declarative rules from `data/games/deal_profiles.json` (skipping CCU decay on single-player archetypes), `tag_ownership_and_awards` attaches `owned_by` / `friend_owned_solo` without dropping co-op titles, `.github/workflows/games-deal-digest.yml` sends daily Telegram alerts while the PC is off (caching `seen_deals.json`), and `web/games/js/deals.js` serves the `Deals Radar (BD/USD)` tab + Profile Editor modal on `:8770`.
+
+* **Code Anchors:**
+  * `src/scrapers/steam_deal_radar.py :: run_deal_radar`
+  * `src/scrapers/steam_deal_radar.py :: evaluate_deal_against_config`
+  * `src/scrapers/steam_deal_radar.py :: tag_ownership_and_awards`
+  * `src/scrapers/steam_deal_radar.py :: build_public_snapshot`
+  * `src/scrapers/steam_deal_radar.py :: send_telegram_digest`
+  * `src/server.py :: load_deals_radar_data`

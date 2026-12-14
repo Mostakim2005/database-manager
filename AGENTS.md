@@ -20,7 +20,7 @@
 *(Mirrored in `.github/workflows/ci.yml` and `local-ci.ps1`.)*
 - **Syntax & Schema:** `python -m py_compile ...` across `src/` modules and JSON parse across `data/*/*.json`.
 - **SQLite Build & Verify:** `python src/db_export.py && python src/db_export.py --verify && python src/db_verify.py`
-- **Domain CLIs:** `python src/server.py --cli`, `python src/compatibility_engine.py --demo`, `python src/catalog_classifier.py --games|--ai|--media|--github`, `python src/media/cli.py --verify --json`, `python src/github/cli.py --verify --json`, `python src/scrapers/benchmark_ingest.py --verify`, `python src/ai_explorer.py --pareto`.
+- **Domain CLIs:** `python src/server.py --cli`, `python src/compatibility_engine.py --demo`, `python src/catalog_classifier.py --games|--ai|--media|--github`, `python src/media/cli.py --verify --json`, `python src/github/cli.py --verify --json`, `python src/scrapers/benchmark_ingest.py --verify`, `python src/scrapers/tga_ingest.py --offline --dry-run`, `python src/scrapers/steam_deal_radar.py --offline --dry-run`, `python src/ai_explorer.py --pareto`.
 - **Unit Tests:** `python -m unittest discover -s tests -v`
 - **Local Verification Runner:** `powershell -NoProfile -ExecutionPolicy Bypass -File .\local-ci.ps1`
 - **Structure & Doc Parity:** `python scripts/validate-repo.py`.
@@ -62,6 +62,7 @@
 - **IMDb Title WAF & MangaUpdates Similarity:** Use IMDb suggestion JSON and gate NSFW flags behind strict similarity.
 - **Stale Static Iframe Cache:** Emit `Cache-Control: no-store` and `?v=<server_build>`.
 - **Chart Canvas Destruction & Single-Rail 12V Transient:** Call `.destroy()` on Chart.js re-instantiation; enforce 550W single-rail transient ceiling.
+- **Deal Radar Appdetails Rate Limit & Public Repo Privacy:** Cache `appdetails` in `deals_cache.sqlite`, keep `ignore_ccu_decay` on single-player profiles, and never commit `friends_local.json` / `deals_live_cache.json` / `seen_deals.json` / `owned_by`.
 
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence

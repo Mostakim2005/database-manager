@@ -42,3 +42,8 @@ data/ai/live_cache/
 # Book Domain local Alexandria index & extracted cover cache (contains local Windows paths)
 data/book/local_library.json
 data/book/cover_cache/
+
+# Games Domain Deal Radar personal/friend IDs, live deal cache & dedup state
+data/games/friends_local.json
+data/games/deals_live_cache.json
+data/games/seen_deals.json

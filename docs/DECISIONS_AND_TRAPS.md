@@ -46,6 +46,9 @@ Replaced frozen inline AI snapshots with a live tri-source pipeline restricted t
 ### Multi Tier Media Franchise Graph And Local Poster Cache
 The media domain became a three-tier franchise graph with opt-in 18+ filtering, local poster caching, per-entry status and a Reddit-style tree.
 
+### Steam Deal Radar And 15 Year Game Awards Consolidation
+Consolidated the standalone Steam Deal Radar plan and 2011–2026 Game Awards + Console Port Watch directly into `Database Manager`'s `games` domain (`127.0.0.1:8770`, stdlib Python + JSON declarative `deal_profiles.json` + public GitHub Actions daily Telegram digest), avoiding a duplicate repository and sharing the 8-GPU Vega 7 compatibility ladder.
+
 ---
 
 ## 2. Do-Not-Touch Engineering Landmines (Traps)
@@ -185,3 +188,8 @@ Archived Obsidian plugin scope — Zen 3 plus high-draw GPU transient spikes can
 Antigravity `sidecar_sdk/preload.js` injects host `--muted`/`--border`/`--accent` inline onto `<html>`, and Chart.js `<canvas>` cannot parse raw CSS `light-dark(...)` strings from `getComputedStyle`.
 * **Strict Rule:** **NEVER** use un-namespaced `:root` token names in sidecar shells (prefix with `--lx-*`), and **NEVER** pass raw `light-dark(...)` custom properties directly to Chart.js canvas options; resolve via `chartTheme()`.
 * **Protected Code Anchors:** `web/ai/viewers/model_explorer_shell.html :: applyTheme`, `web/ai/viewers/model_explorer_shell.html :: chartTheme`
+
+### Steam Appdetails Rate Limit And Public Deal Radar Privacy
+`store.steampowered.com/api/appdetails` throttles around ~200 requests per 5 minutes, single-player games naturally lose launch CCU, and `Mostakim2005/database-manager` is a public repo where friend SteamIDs or personal ownership lists must never leak.
+* **Strict Rule:** **NEVER** call `appdetails` uncached across deal batches, **NEVER** apply CCU decay penalties to single-player profiles (`ignore_ccu_decay: true`), and **NEVER** commit `friends_local.json`, `deals_live_cache.json`, `seen_deals.json`, or `owned_by` fields into git.
+* **Protected Code Anchors:** `src/scrapers/steam_deal_radar.py :: get_cached_appdetails`, `src/scrapers/steam_deal_radar.py :: evaluate_deal_against_config`, `src/scrapers/steam_deal_radar.py :: build_public_snapshot`
