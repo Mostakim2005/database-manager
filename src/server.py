@@ -145,6 +145,19 @@ def load_games_data() -> list[dict[str, Any]]:
     return []
 
 
+def load_game_awards_data() -> list[dict[str, Any]]:
+    """Load 15-year Game Awards (2011-2026) catalog from JSON."""
+    awards_json = DATA_DIR / "games" / "game_awards.json"
+    if awards_json.exists():
+        try:
+            with open(awards_json, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+        except Exception as e:
+            sys.stderr.write(f"[ERROR] Failed to load game awards from {awards_json}: {e}\n")
+    return []
+
+
 def load_game_benchmarks_data() -> list[dict[str, Any]]:
     """Load measured FPS benchmarks from `data/games/benchmarks.csv`."""
     csv_path = DATA_DIR / "games" / "benchmarks.csv"
@@ -463,6 +476,42 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
             if game_f:
                 benches = [b for b in benches if b["game_id"].lower() == game_f]
             self._send_json(benches)
+            return
+
+        if url_path == "/api/games/awards":
+            qs = parse_qs(urlparse(self.path).query)
+            year_f = qs.get("year", [""])[0].strip()
+            event_f = qs.get("event", [""])[0].strip().lower()
+            res_f = qs.get("result", [""])[0].strip().lower()
+            pc_f = qs.get("pc_status", [""])[0].strip().lower()
+            goty_f = qs.get("goty", [""])[0].strip().lower()
+            q = qs.get("q", [""])[0].strip().lower()
+            items = load_game_awards_data()
+            if year_f and year_f.isdigit():
+                y_int = int(year_f)
+                items = [a for a in items if int(a.get("year") or 0) == y_int]
+            if event_f and event_f != "all":
+                items = [a for a in items if str(a.get("event", "")).lower() == event_f]
+            if res_f and res_f != "all":
+                items = [a for a in items if str(a.get("result", "")).lower() == res_f]
+            if pc_f and pc_f != "all":
+                items = [a for a in items if str(a.get("pc_status", "")).lower() == pc_f]
+            if goty_f and goty_f != "all":
+                items = [a for a in items if str(a.get("goty_status", "")).lower() == goty_f]
+            if q:
+                items = [
+                    a for a in items
+                    if q in str(a.get("game_title", "")).lower()
+                    or q in str(a.get("studio", "")).lower()
+                    or any(q in str(w).lower() for w in (a.get("wins") or []))
+                    or any(q in str(n).lower() for n in (a.get("nominations") or []))
+                ]
+            self._send_json(items)
+            return
+
+        if url_path == "/api/games/awards/port-status":
+            from scrapers.tga_port_watch import get_port_watch_status
+            self._send_json(get_port_watch_status())
             return
 
         # --- AI Models Domain (Pricing & Benchmarks only; decoupled from VRAM) ---
@@ -795,6 +844,20 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json(query_games_storage_summary())
             return
 
+        if url_path == "/api/cross/game-awards-by-gpu":
+            from db_hub import query_game_awards_by_gpu
+            qs = parse_qs(urlparse(self.path).query)
+            gpu_id = qs.get("gpu", ["rx-6600"])[0]
+            pc_st = qs.get("pc_status", [""])[0].strip() or None
+            yr_raw = qs.get("year", [""])[0].strip()
+            yr_val = int(yr_raw) if yr_raw.isdigit() else None
+            try:
+                psu = int(qs.get("psu", ["550"])[0])
+            except ValueError:
+                psu = 550
+            self._send_json(query_game_awards_by_gpu(gpu_id=gpu_id, max_psu_watts=psu, year=yr_val, pc_status=pc_st))
+            return
+
         # Explicit 404 for unknown / retired /api/* routes (Alpha 2 clean cutover)
         if url_path.startswith("/api/"):
             self._send_json({"status": "error", "error": f"Endpoint not found: {url_path}"}, status=404)
@@ -961,6 +1024,116 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
         if url_path == "/api/media/refresh/cancel":
             from media.adaptation_refresh import cancel_background_media_refresh
             self._send_json(cancel_background_media_refresh())
+            return
+
+        if url_path == "/api/games/awards/check-ports":
+            from scrapers.tga_port_watch import scan_console_exclusives, start_background_port_watch
+            is_async = qs.get("async", ["true"])[0].lower() in ("true", "1", "yes") or bool(payload.get("async", True))
+            limit_raw = payload.get("limit") if "limit" in payload else qs.get("limit", ["25"])[0]
+            try:
+                limit = max(1, min(200, int(limit_raw)))
+            except (TypeError, ValueError):
+                limit = 25
+            country = str(payload.get("country") or qs.get("country", ["bd"])[0]).strip().lower() or "bd"
+            include_unofficial = str(payload.get("include_unofficial", qs.get("include_unofficial", ["false"])[0])).lower() in ("true", "1", "yes")
+            try:
+                if is_async:
+                    job = start_background_port_watch(limit=limit, country=country, include_unofficial=include_unofficial)
+                    self._send_json(job, status=202)
+                    return
+                records = load_game_awards_data()
+                summary = scan_console_exclusives(records, limit=limit, country=country, include_unofficial=include_unofficial)
+                if records and summary.get("checked", 0) > 0:
+                    (DATA_DIR / "games" / "game_awards.json").write_text(
+                        json.dumps(records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+                    )
+                    import db_export
+                    db_export.compile_separated_domains()
+                self._send_json({"status": "ok", **summary})
+            except RuntimeError as exc:
+                self._send_json({"status": "busy", "error": str(exc)}, status=409)
+            return
+
+        if url_path == "/api/games/awards/cancel":
+            from scrapers.tga_port_watch import cancel_background_port_watch
+            self._send_json(cancel_background_port_watch())
+            return
+
+        if url_path == "/api/games/add-from-award":
+            from scrapers.multi_site_games import (
+                apply_games_update,
+                build_record_from_steam,
+                fetch_steam_metadata,
+                normalize_game_record,
+            )
+            from scrapers.tga_ingest import normalize_title_key
+
+            award_id = str(payload.get("award_id") or qs.get("award_id", [""])[0]).strip()
+            awards = load_game_awards_data()
+            target = next((a for a in awards if a.get("id") == award_id), None)
+            if not target:
+                self._send_json({"status": "error", "error": f"Award entry not found: {award_id}"}, status=404)
+                return
+            if target.get("pc_status") == "console_exclusive":
+                self._send_json({"status": "error", "error": "Entry is marked console_exclusive; check PC ports first."}, status=400)
+                return
+
+            games = load_games_data()
+            by_id = {g["id"]: normalize_game_record(g) for g in games if isinstance(g, dict) and g.get("id")}
+            title = str(target.get("game_title") or "")
+            new_rec: dict[str, Any]
+            if target.get("steam_app_id"):
+                try:
+                    steam_info = fetch_steam_metadata(int(target["steam_app_id"]))
+                    new_rec = build_record_from_steam(title, steam_info, ownership="wishlist")
+                except Exception:
+                    new_rec = normalize_game_record(
+                        {
+                            "name": title,
+                            "genre": target.get("genre") or "action-adventure",
+                            "setting": target.get("setting") or "realistic-modern",
+                            "ownership": "wishlist",
+                            "steamAppId": target.get("steam_app_id"),
+                            "priceModel": target.get("priceModel") or "paid",
+                            "priceUsd": target.get("priceUsd") or 0.0,
+                            "installGB": target.get("installGB") or 25.0,
+                            "cpuDemand": target.get("cpuDemand") or "medium",
+                            "gpuMinTier": target.get("gpuMinTier") or 3.0,
+                            "gpuRecTier": target.get("gpuRecTier") or 5.5,
+                            "specs": target.get("specs") or {},
+                        },
+                        default_ownership="wishlist",
+                    )
+            else:
+                new_rec = normalize_game_record(
+                    {
+                        "name": title,
+                        "genre": target.get("genre") or "action-adventure",
+                        "setting": target.get("setting") or "realistic-modern",
+                        "ownership": "wishlist",
+                        "priceModel": target.get("priceModel") or "paid",
+                        "priceUsd": target.get("priceUsd") or 0.0,
+                        "installGB": target.get("installGB") or 25.0,
+                        "cpuDemand": target.get("cpuDemand") or "medium",
+                        "gpuMinTier": target.get("gpuMinTier") or 3.0,
+                        "gpuRecTier": target.get("gpuRecTier") or 5.5,
+                        "specs": target.get("specs") or {},
+                    },
+                    default_ownership="wishlist",
+                )
+
+            by_id[new_rec["id"]] = new_rec
+            updated_games = list(by_id.values())
+            norm_t = normalize_title_key(title)
+            for a in awards:
+                if a.get("id") == award_id or normalize_title_key(str(a.get("game_title", ""))) == norm_t:
+                    a["catalog_game_id"] = new_rec["id"]
+                    a["catalog_ownership"] = new_rec["ownership"]
+            (DATA_DIR / "games" / "game_awards.json").write_text(
+                json.dumps(awards, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
+            apply_games_update(updated_games)
+            self._send_json({"status": "ok", "game": new_rec, "award_id": award_id})
             return
 
         if url_path == "/api/media/status":

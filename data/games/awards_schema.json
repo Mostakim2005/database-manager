@@ -1,0 +1,75 @@
+{
+  "domain": "game_awards",
+  "schema_version": "1.0.0",
+  "records_key": null,
+  "required_fields": [
+    "id",
+    "event",
+    "year",
+    "game_title",
+    "result",
+    "pc_status"
+  ],
+  "field_types": {
+    "id": "str",
+    "event": "str",
+    "year": "int",
+    "game_title": "str",
+    "result": "str",
+    "pc_status": "str",
+    "steam_app_id": "int",
+    "priceUsd": "number",
+    "gpuMinTier": "number",
+    "gpuRecTier": "number",
+    "installGB": "number",
+    "hasBenchmarks": "bool"
+  },
+  "enums": {
+    "event": [
+      "TGA",
+      "Spike VGA"
+    ],
+    "result": [
+      "winner",
+      "nominee",
+      "featured"
+    ],
+    "pc_status": [
+      "native_pc",
+      "official_pc_port",
+      "unofficial_pc_port",
+      "console_exclusive"
+    ],
+    "goty_status": [
+      "goty_winner",
+      "goty_nominee",
+      "other_winner",
+      "nominee",
+      "featured"
+    ],
+    "cpuDemand": [
+      "low",
+      "medium",
+      "high"
+    ]
+  },
+  "ranges": {
+    "year": [
+      2011,
+      2030
+    ],
+    "gpuMinTier": [
+      0,
+      10
+    ],
+    "gpuRecTier": [
+      0,
+      10
+    ],
+    "installGB": [
+      0.01,
+      500
+    ]
+  },
+  "unique_key": "id"
+}

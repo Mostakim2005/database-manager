@@ -52,3 +52,18 @@ Subsystem entry: `GameRank Compatibility Engine`
   * `src/db_hub.py :: query_games_storage_summary`
   * `src/db_export.py :: export_game_benchmarks`
   * `src/db_export.py :: export_pc_games`
+
+## Game Awards (2011–2026), Port Watch & GPU Cross-Link
+Subsystem entry: `GameRank Compatibility Engine`
+
+* **Plain-English Walkthrough:** `tga_ingest.py` collects all 2011–2026 Spike VGA/VGX and The Game Awards winners, nominees, and featured entries into `data/games/game_awards.json` (validated by `data/games/awards_schema.json`) while explicitly preserving console exclusives (`pc_status="console_exclusive"`). PC titles hydrate `gpuMinTier`, `gpuRecTier`, `cpuDemand`, and `installGB` from Steam so `web/games/js/awards.js` scores them using `web/games/js/rank.js :: compatScoreFor` / `computeUpgradedCompat` and `src/db_hub.py :: query_game_awards_by_gpu` joins them with `pc.pc_gpus` (including 550W PSU safety). `tga_port_watch.py` periodically scans console exclusives across Steam Storesearch, PCGamingWiki Cargo API, and optional Tavily/Wikipedia fallback for official or unofficial PC ports, while `POST /api/games/add-from-award` promotes any PC award entry into `games.json` for full 8-GPU tracking.
+
+* **Code Anchors:**
+  * `src/scrapers/tga_ingest.py :: collect_all_awards`
+  * `src/scrapers/tga_ingest.py :: enrich_award_record_from_steam`
+  * `src/scrapers/tga_port_watch.py :: scan_console_exclusives`
+  * `src/scrapers/tga_port_watch.py :: start_background_port_watch`
+  * `src/db_export.py :: export_game_awards`
+  * `src/db_hub.py :: query_game_awards_by_gpu`
+  * `src/db_verify.py :: verify_domain`
+  * `src/server.py :: load_game_awards_data`

@@ -132,6 +132,45 @@ def open_federated_connection(root_dir: Path = ROOT_DIR) -> sqlite3.Connection:
             """
         )
 
+        # Logical cross-domain view 2b: Game Awards (15y) x Unified PC GPUs
+        conn.execute(
+            """
+            CREATE TEMP VIEW v_game_awards_by_gpu AS
+            SELECT
+                h.id AS gpu_id,
+                h.name AS gpu_name,
+                h.tier AS gpu_tier,
+                h.vram_gb,
+                h.tdp_watts,
+                h.system_peak_watts,
+                h.psu_550w_verdict,
+                a.id AS award_id,
+                a.event,
+                a.year,
+                a.game_title,
+                a.result,
+                a.goty_status,
+                a.pc_status,
+                a.steam_app_id,
+                a.catalog_game_id,
+                a.has_benchmarks,
+                a.genre,
+                a.price_usd,
+                a.install_gb,
+                a.gpu_min_tier,
+                a.gpu_rec_tier,
+                CASE
+                    WHEN a.gpu_min_tier IS NULL THEN 'unknown'
+                    WHEN h.tier >= COALESCE(a.gpu_rec_tier, a.gpu_min_tier) THEN 'recommended'
+                    WHEN h.tier >= a.gpu_min_tier THEN 'playable'
+                    ELSE 'below_min'
+                END AS tier_match
+            FROM games.game_awards a
+            CROSS JOIN pc.pc_gpus h
+            WHERE a.pc_status != 'console_exclusive';
+            """
+        )
+
     # Logical cross-domain view 3: PC CPUs x PC GPUs platform power & upgrade combos
     if "pc" in attached:
         conn.execute(
@@ -259,6 +298,52 @@ def query_games_by_gpu(gpu_id: str = "rx-6600", max_psu_watts: int = 550, root_d
         }
     except sqlite3.OperationalError as e:
         return {"error": str(e), "games": []}
+    finally:
+        conn.close()
+
+
+def query_game_awards_by_gpu(
+    gpu_id: str = "rx-6600",
+    max_psu_watts: int = 550,
+    year: int | None = None,
+    pc_status: str | None = None,
+    root_dir: Path = ROOT_DIR,
+) -> dict[str, Any]:
+    """Query cross-domain v_game_awards_by_gpu for a target GPU and 550W PSU ceiling."""
+    conn = open_federated_connection(root_dir)
+    try:
+        clauses = ["gpu_id = ?"]
+        params: list[Any] = [gpu_id]
+        if year is not None:
+            clauses.append("year = ?")
+            params.append(int(year))
+        if pc_status:
+            clauses.append("pc_status = ?")
+            params.append(pc_status)
+        where_sql = "WHERE " + " AND ".join(clauses)
+        rows = conn.execute(
+            f"""
+            SELECT * FROM v_game_awards_by_gpu
+            {where_sql}
+            ORDER BY year DESC,
+                CASE tier_match WHEN 'recommended' THEN 1 WHEN 'playable' THEN 2 WHEN 'below_min' THEN 3 ELSE 4 END,
+                game_title ASC
+            """,
+            tuple(params),
+        ).fetchall()
+        items = [dict(r) for r in rows]
+        psu_safe = bool(items and (items[0]["system_peak_watts"] or 0) <= max_psu_watts)
+        return {
+            "gpu_id": gpu_id,
+            "max_psu_watts": max_psu_watts,
+            "psu_safe": psu_safe,
+            "total_awards": len(items),
+            "recommended_count": sum(1 for x in items if x["tier_match"] == "recommended"),
+            "playable_count": sum(1 for x in items if x["tier_match"] == "playable"),
+            "awards": items,
+        }
+    except sqlite3.OperationalError as e:
+        return {"error": str(e), "awards": []}
     finally:
         conn.close()
 

@@ -143,6 +143,46 @@ def create_games_schema(conn: sqlite3.Connection) -> None:
         """
     )
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_bench_game_gpu ON game_benchmarks(game_id, gpu_id);")
+
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS game_awards (
+            id TEXT PRIMARY KEY,
+            event TEXT NOT NULL,
+            year INTEGER NOT NULL,
+            game_title TEXT NOT NULL,
+            studio TEXT,
+            result TEXT,
+            goty_status TEXT,
+            pc_status TEXT,
+            wins_json TEXT,
+            nominations_json TEXT,
+            featured_json TEXT,
+            platforms_json TEXT,
+            port_notes TEXT,
+            port_sources_json TEXT,
+            port_last_checked TEXT,
+            steam_app_id INTEGER,
+            catalog_game_id TEXT,
+            has_benchmarks INTEGER,
+            genre TEXT,
+            price_model TEXT,
+            price_usd REAL,
+            install_gb REAL,
+            cpu_demand TEXT,
+            gpu_min_tier REAL,
+            gpu_rec_tier REAL,
+            current_players INTEGER,
+            review_score_pct INTEGER,
+            review_count INTEGER,
+            raw_json TEXT
+        );
+        """
+    )
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_awards_year ON game_awards(year);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_awards_pc_status ON game_awards(pc_status);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_awards_goty ON game_awards(goty_status);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_awards_cat_id ON game_awards(catalog_game_id);")
     conn.commit()
 
 
@@ -647,6 +687,73 @@ def export_pc_games(conn: sqlite3.Connection, data_root: Path = DATA_DIR) -> int
     return count
 
 
+def export_game_awards(conn: sqlite3.Connection, data_root: Path = DATA_DIR) -> int:
+    """Ingest 15-year Game Awards (2011-2026) records from `data/games/game_awards.json` into SQLite."""
+    awards_path = data_root / "games" / "game_awards.json"
+    if not awards_path.exists():
+        return 0
+
+    with open(awards_path, "r", encoding="utf-8") as f:
+        rows = json.load(f)
+    if not isinstance(rows, list):
+        return 0
+
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM game_awards;")
+    count = 0
+    for r in rows:
+        if not isinstance(r, dict) or not r.get("id"):
+            continue
+        steam_id = r.get("steam_app_id")
+        steam_id = int(steam_id) if steam_id is not None else None
+        cursor.execute(
+            """
+            INSERT OR REPLACE INTO game_awards (
+                id, event, year, game_title, studio, result, goty_status, pc_status,
+                wins_json, nominations_json, featured_json, platforms_json,
+                port_notes, port_sources_json, port_last_checked,
+                steam_app_id, catalog_game_id, has_benchmarks, genre, price_model,
+                price_usd, install_gb, cpu_demand, gpu_min_tier, gpu_rec_tier,
+                current_players, review_score_pct, review_count, raw_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                str(r["id"]),
+                str(r.get("event") or "TGA"),
+                int(r.get("year") or 0),
+                str(r.get("game_title") or "Unknown"),
+                str(r.get("studio") or ""),
+                str(r.get("result") or "nominee"),
+                str(r.get("goty_status") or "nominee"),
+                str(r.get("pc_status") or "native_pc"),
+                json.dumps(r.get("wins") or [], ensure_ascii=False),
+                json.dumps(r.get("nominations") or [], ensure_ascii=False),
+                json.dumps(r.get("featured_in") or [], ensure_ascii=False),
+                json.dumps(r.get("platforms") or [], ensure_ascii=False),
+                str(r.get("port_notes") or ""),
+                json.dumps(r.get("port_sources") or [], ensure_ascii=False),
+                r.get("port_last_checked"),
+                steam_id,
+                r.get("catalog_game_id"),
+                1 if r.get("hasBenchmarks") else 0,
+                r.get("genre"),
+                r.get("priceModel"),
+                float(r["priceUsd"]) if r.get("priceUsd") is not None else None,
+                float(r["installGB"]) if r.get("installGB") is not None else None,
+                r.get("cpuDemand"),
+                float(r["gpuMinTier"]) if r.get("gpuMinTier") is not None else None,
+                float(r["gpuRecTier"]) if r.get("gpuRecTier") is not None else None,
+                int(r["currentPlayers"]) if r.get("currentPlayers") is not None else None,
+                int(r["reviewScorePct"]) if r.get("reviewScorePct") is not None else None,
+                int(r["reviewCount"]) if r.get("reviewCount") is not None else None,
+                json.dumps(r, ensure_ascii=False),
+            ),
+        )
+        count += 1
+    conn.commit()
+    return count
+
+
 def export_game_benchmarks(conn: sqlite3.Connection, data_root: Path = DATA_DIR) -> int:
     """Ingest real-world FPS benchmarks from `data/games/benchmarks.csv` into SQLite."""
     csv_path = data_root / "games" / "benchmarks.csv"
@@ -1074,7 +1181,9 @@ def verify_database(conn: sqlite3.Connection) -> None:
     game_count, avg_price = cursor.fetchone()
     cursor.execute("SELECT COUNT(*) FROM game_benchmarks;")
     bench_count = cursor.fetchone()[0]
-    print(f"  [OK] pc_games:        {game_count} records (Avg Price: ${(avg_price or 0.0):.2f}, Benchmarks: {bench_count})")
+    cursor.execute("SELECT COUNT(*) FROM game_awards;")
+    awards_count = cursor.fetchone()[0]
+    print(f"  [OK] pc_games:        {game_count} records (Avg Price: ${(avg_price or 0.0):.2f}, Benchmarks: {bench_count}, Awards: {awards_count})")
 
     cursor.execute("SELECT COUNT(*) FROM pc_components;")
     pc_comp_count = cursor.fetchone()[0]
@@ -1118,6 +1227,7 @@ def compile_database(target_path: Path = SQLITE_PATH) -> None:
         ai_cnt = export_ai_models(conn)
         game_cnt = export_pc_games(conn)
         bench_cnt = export_game_benchmarks(conn)
+        awards_cnt = export_game_awards(conn)
         pc_cnt = export_pc_domain(conn)
         export_hardware_prices(conn)
         media_cnt = export_media(conn)
@@ -1135,7 +1245,7 @@ def compile_database(target_path: Path = SQLITE_PATH) -> None:
         os.replace(tmp_path, target_path)
         print(f"Compiled consolidated SQLite database at: {target_path}")
         print(f"  • PC Domain parts:      {pc_cnt}")
-        print(f"  • PC Games & Benches:   {game_cnt} games / {bench_cnt} benchmark rows")
+        print(f"  • PC Games & Benches:   {game_cnt} games / {bench_cnt} benchmark rows / {awards_cnt} award rows")
         print(f"  • AI Models ingested:   {ai_cnt}")
         print(f"  • Media entries:        {media_cnt}")
         print(f"  • Books ingested:       {book_cnt}")
@@ -1200,6 +1310,7 @@ def _seed_auxiliary_tables(conn: sqlite3.Connection, domain: str, data_root: Pat
         export_hardware_prices(conn, data_root=data_root)
     elif domain == "games":
         export_game_benchmarks(conn, data_root=data_root)
+        export_game_awards(conn, data_root=data_root)
 
 
 def compile_separated_domains(data_root: Path = DATA_DIR) -> dict[str, int]:

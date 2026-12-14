@@ -119,7 +119,25 @@ def verify_domain(domain: str, cfg: dict[str, Any], root_dir: Path = ROOT_DIR) -
     if not sqlite_path.exists():
         warnings.append(f"Separated SQLite not compiled yet: {cfg.get('sqlite_file')}")
 
-    return {
+    extra: dict[str, Any] = {}
+    if domain == "games":
+        awards_path = root_dir / "data" / "games" / "game_awards.json"
+        awards_schema = root_dir / "data" / "games" / "awards_schema.json"
+        if awards_path.exists() and awards_schema.exists():
+            sub_cfg = {
+                "source_json": "data/games/game_awards.json",
+                "schema_file": "data/games/awards_schema.json",
+                "sqlite_file": cfg.get("sqlite_file", ""),
+                "display_name": "Game Awards",
+                "aliases": [],
+                "group": cfg.get("group", "pc_gaming"),
+            }
+            sub_res = verify_domain("game_awards", sub_cfg, root_dir=root_dir)
+            errors.extend(sub_res["errors"])
+            warnings.extend(sub_res["warnings"])
+            extra["awards_count"] = sub_res["record_count"]
+
+    res_obj: dict[str, Any] = {
         "domain": domain,
         "display_name": cfg.get("display_name", domain),
         "aliases": cfg.get("aliases", []),
@@ -129,6 +147,8 @@ def verify_domain(domain: str, cfg: dict[str, Any], root_dir: Path = ROOT_DIR) -
         "errors": errors,
         "warnings": warnings,
     }
+    res_obj.update(extra)
+    return res_obj
 
 
 def resolve_domain_key(name_or_alias: str, reg: dict[str, Any]) -> str | None:
