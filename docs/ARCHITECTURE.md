@@ -161,6 +161,18 @@ Renaming a domain (`book` → `learning`) is a `data/registry.json` edit that ri
   * `web/index.html :: renderOverviewHub`
   * `web/index.html :: resolveTargetTab`
 
+### Manga Manager SFW Bridge & LAN Bind Mode
+`Manga Manager` (`custom/dbmedia/`) syncs **SFW comic titles only** (strictly excluding NSFW/stealth-hidden entries via `DmStealthGate.isMangaHiddenSync`) against the `media` domain on `:8770`.
+* **Contract:** Reads SFW comics via `GET /api/media?media_type=comic` (matching normalized `name` or `alt`, ignoring `nsfw: true` entries) and pushes reading progress (`plan_to_read` / `reading` / `completed`) via `POST /api/media/status` (`{"id": "<entry_id>", "watchlist_status": "<status>"}`).
+* **Opt-In LAN / Tailscale Bind:** Start with `python src/server.py --lan` (optionally `--token <secret>` or `DATABASE_MANAGER_TOKEN`) to bind `0.0.0.0:8770` for Android Wi-Fi or Tailscale sync. `Host` and `Origin`/`Referer` headers are restricted to loopback, RFC1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), and Tailscale CGNAT (`100.64.0.0/10`), and `/api/*` requests require `Authorization: Bearer <token>` when a token is configured.
+* **Code Anchors:**
+  * `src/server.py :: _is_allowed_lan_ip`
+  * `src/server.py :: _is_allowed_host`
+  * `src/server.py :: _is_allowed_origin`
+  * `src/server.py :: DatabaseHandler._is_authorized_bearer_token`
+  * `src/server.py :: start_server`
+  * `src/media/adaptation_refresh.py :: update_media_entry_status`
+
 ## 4. Recipes: How to Add New Things Safely
 * **To add or override an AI model / effort variant:** run `python src/ai_explorer.py --upsert-id <id> --set-effort <tier> ... --apply-overrides` (persists to `data/ai/manual_overrides.json` across refreshes), or run `python src/scrapers/multi_site_ai.py --live --apply` and re-run the AI smoke command in root `AGENTS.md`.
 * **To add a game or a benchmark run:** append the record to `data/games/games.json`, mirror it into `data/games/games.js` and `web/games/data/games.js`, fill all 8 ladder GPUs in `data/games/benchmarks.csv`, then rebuild with `python src/db_export.py` so the `pc` joins pick it up.

@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hmac
 import http.server
+import ipaddress
 import json
 import os
 import sys
@@ -309,6 +311,25 @@ def _extract_ai_model_fields(m: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_LAN_NETWORKS = (
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("100.64.0.0/10"),  # Tailscale CGNAT
+)
+
+
+def _is_allowed_lan_ip(host: str | None) -> bool:
+    """Return True if host is a loopback, RFC1918 private, or Tailscale CGNAT IP."""
+    if not host:
+        return False
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return addr.is_loopback or any(addr in net for net in _LAN_NETWORKS)
+
+
 def _is_allowed_loopback_origin(origin: str | None) -> bool:
     """Allow CORS only for local loopback origins."""
     if not origin or origin == "null":
@@ -317,12 +338,32 @@ def _is_allowed_loopback_origin(origin: str | None) -> bool:
     return parsed.scheme in ("http", "https") and parsed.hostname in ("127.0.0.1", "localhost")
 
 
+def _is_allowed_origin(origin: str | None, *, allow_lan: bool = False) -> bool:
+    """Allow loopback origins, plus RFC1918/Tailscale origins when --lan is enabled."""
+    if _is_allowed_loopback_origin(origin):
+        return True
+    if not allow_lan or not origin or origin == "null":
+        return False
+    parsed = urlparse(origin)
+    return parsed.scheme in ("http", "https") and _is_allowed_lan_ip(parsed.hostname)
+
+
 def _is_allowed_loopback_host(host_header: str | None) -> bool:
     """Ensure Host header resolves strictly to loopback."""
     if not host_header:
         return False
     parsed = urlparse(f"http://{host_header}")
     return parsed.hostname in ("127.0.0.1", "localhost")
+
+
+def _is_allowed_host(host_header: str | None, *, allow_lan: bool = False) -> bool:
+    """Validate Host header against loopback, or RFC1918 + Tailscale when --lan is enabled."""
+    if _is_allowed_loopback_host(host_header):
+        return True
+    if not allow_lan or not host_header:
+        return False
+    parsed = urlparse(f"http://{host_header}")
+    return _is_allowed_lan_ip(parsed.hostname)
 
 
 class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
@@ -358,6 +399,13 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self) -> None:
         """Handle GET requests with strict v2.0.0 domain routing."""
         url_path = self.path.split("?", 1)[0].rstrip("/") or "/"
+        allow_lan = bool(getattr(self.server, "allow_lan", False))
+        if allow_lan and not _is_allowed_host(self.headers.get("Host"), allow_lan=True):
+            self._send_json({"status": "error", "error": "Forbidden: disallowed Host header"}, status=403)
+            return
+        if url_path.startswith("/api/") and not self._is_authorized_bearer_token():
+            self._send_json({"status": "error", "error": "Unauthorized: missing or invalid Bearer token"}, status=401)
+            return
 
         if url_path == "/api/status":
             from db_hub import load_registry, query_domain_health
@@ -930,22 +978,37 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
         # Serve static web content from WEB_DIR
         super().do_GET()
 
+    def _is_authorized_bearer_token(self) -> bool:
+        """Validate optional Authorization: Bearer <token> header using constant-time compare."""
+        expected = getattr(self.server, "auth_token", None)
+        if not expected:
+            return True
+        auth_hdr = self.headers.get("Authorization") or ""
+        if not auth_hdr.startswith("Bearer "):
+            return False
+        provided = auth_hdr[7:].strip()
+        return hmac.compare_digest(provided, expected)
+
     def _is_authorized_local_post(self) -> tuple[bool, str]:
         """Validate Host and Origin/Referer headers to prevent cross-site POST CSRF."""
+        allow_lan = bool(getattr(self.server, "allow_lan", False))
         host_hdr = self.headers.get("Host")
-        if not _is_allowed_loopback_host(host_hdr):
-            return False, "Forbidden: non-loopback Host header"
+        if not _is_allowed_host(host_hdr, allow_lan=allow_lan):
+            msg = "Forbidden: disallowed Host header" if allow_lan else "Forbidden: non-loopback Host header"
+            return False, msg
         origin = self.headers.get("Origin")
         if origin is not None:
-            if not _is_allowed_loopback_origin(origin):
-                return False, "Forbidden: non-loopback Origin header"
+            if not _is_allowed_origin(origin, allow_lan=allow_lan):
+                msg = "Forbidden: disallowed Origin header" if allow_lan else "Forbidden: non-loopback Origin header"
+                return False, msg
             parsed_orig = urlparse(origin)
             srv_port = getattr(self.server, "server_port", None)
             if parsed_orig.port is not None and srv_port and parsed_orig.port != srv_port:
                 return False, "Forbidden: Origin port mismatch"
         referer = self.headers.get("Referer")
-        if origin is None and referer is not None and not _is_allowed_loopback_origin(referer):
-            return False, "Forbidden: non-loopback Referer header"
+        if origin is None and referer is not None and not _is_allowed_origin(referer, allow_lan=allow_lan):
+            msg = "Forbidden: disallowed Referer header" if allow_lan else "Forbidden: non-loopback Referer header"
+            return False, msg
         return True, ""
 
     def do_PUT(self) -> None:
@@ -957,6 +1020,9 @@ class DatabaseHandler(http.server.SimpleHTTPRequestHandler):
         ok, reason = self._is_authorized_local_post()
         if not ok:
             self._send_json({"status": "error", "error": reason}, status=403)
+            return
+        if not self._is_authorized_bearer_token():
+            self._send_json({"status": "error", "error": "Unauthorized: missing or invalid Bearer token"}, status=401)
             return
 
         try:
@@ -1649,14 +1715,24 @@ class ReusableThreadingHTTPServer(http.server.ThreadingHTTPServer):
 
     allow_reuse_address = True
     daemon_threads = True
+    allow_lan: bool = False
+    auth_token: str | None = None
 
 
-def start_server(port: int = PORT) -> None:
+def start_server(port: int = PORT, *, lan: bool = False, token: str | None = None) -> None:
     """Start the multi-threaded HTTP server on specified port."""
-    with ReusableThreadingHTTPServer(("127.0.0.1", port), DatabaseHandler) as httpd:
+    bind_host = "0.0.0.0" if lan else "127.0.0.1"
+    effective_token = (token if token is not None else os.environ.get("DATABASE_MANAGER_TOKEN", "")).strip() or None
+    with ReusableThreadingHTTPServer((bind_host, port), DatabaseHandler) as httpd:
+        httpd.allow_lan = lan
+        httpd.auth_token = effective_token
         print("\n=======================================================")
         print(" Database Manager Server running on:")
         print(f"   http://127.0.0.1:{port}")
+        if lan:
+            print(f"   LAN bind:    0.0.0.0:{port} (RFC1918 + Tailscale 100.64.0.0/10)")
+        if effective_token:
+            print("   API auth:    Authorization: Bearer <token> required")
         print(f"   Static root: {WEB_DIR}")
         print("   Endpoints:   /api/status, /api/domains, /api/pc, /api/games,")
         print("                /api/ai, /api/media, /api/book, /api/phone, /api/github")
@@ -1690,13 +1766,23 @@ def main() -> None:
         default=PORT,
         help=f"Port to bind web server (default: {PORT})",
     )
+    parser.add_argument(
+        "--lan",
+        action="store_true",
+        help="Bind on 0.0.0.0 and allow RFC1918 + Tailscale (100.64.0.0/10) Host/Origin headers.",
+    )
+    parser.add_argument(
+        "--token",
+        default=None,
+        help="Optional Bearer token for /api/* requests (or set DATABASE_MANAGER_TOKEN).",
+    )
     args = parser.parse_args()
 
     if args.cli is not None or args.json:
         query = args.cli if args.cli not in (None, "") else None
         run_cli_summary(query, as_json=args.json)
     else:
-        start_server(args.port)
+        start_server(args.port, lan=args.lan, token=args.token)
 
 
 if __name__ == "__main__":

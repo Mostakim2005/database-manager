@@ -204,6 +204,79 @@ class TestServerCliAndHttp(unittest.TestCase):
         for p in phones:
             self.assertTrue(str(p.get("image_url") or "").startswith("https://"))
 
+    def test_lan_host_origin_and_bearer_auth(self) -> None:
+        # Loopback-only mode rejects LAN and Tailscale hosts/origins
+        self.assertTrue(server._is_allowed_host("127.0.0.1:8770", allow_lan=False))
+        self.assertTrue(server._is_allowed_host("localhost:8770", allow_lan=False))
+        self.assertFalse(server._is_allowed_host("192.168.1.42:8770", allow_lan=False))
+        self.assertFalse(server._is_allowed_host("100.64.0.10:8770", allow_lan=False))
+
+        # --lan mode allows RFC1918 + Tailscale CGNAT (100.64.0.0/10), rejects public IPs/domains
+        for host in ("127.0.0.1:8770", "10.0.0.5:8770", "172.16.0.9:8770", "192.168.1.42:8770", "100.64.0.1:8770", "100.127.255.254:8770"):
+            self.assertTrue(server._is_allowed_host(host, allow_lan=True), f"Expected allowed LAN host: {host}")
+            self.assertTrue(server._is_allowed_origin(f"http://{host}", allow_lan=True), f"Expected allowed LAN origin: {host}")
+        for bad_host in ("8.8.8.8:8770", "100.128.0.1:8770", "172.32.0.1:8770", "evil.example:8770"):
+            self.assertFalse(server._is_allowed_host(bad_host, allow_lan=True), f"Expected rejected host: {bad_host}")
+            self.assertFalse(server._is_allowed_origin(f"http://{bad_host}", allow_lan=True), f"Expected rejected origin: {bad_host}")
+
+        # Live server check with allow_lan=True and Bearer token enabled
+        httpd = server.ReusableThreadingHTTPServer(("127.0.0.1", 0), server.DatabaseHandler)
+        httpd.allow_lan = True
+        httpd.auth_token = "test-secret-token"
+        port = httpd.server_address[1]
+        t = threading.Thread(target=httpd.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = f"http://127.0.0.1:{port}"
+
+            # Missing token -> 401
+            with self.assertRaises(urllib.error.HTTPError) as ctx_no_tok:
+                urllib.request.urlopen(f"{base}/api/media?media_type=comic", timeout=5)
+            self.assertEqual(ctx_no_tok.exception.code, 401)
+
+            # Wrong token -> 401
+            req_bad = urllib.request.Request(
+                f"{base}/api/media?media_type=comic",
+                headers={"Authorization": "Bearer wrong-token"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx_bad_tok:
+                urllib.request.urlopen(req_bad, timeout=5)
+            self.assertEqual(ctx_bad_tok.exception.code, 401)
+
+            # Disallowed public Host header -> 403
+            req_pub = urllib.request.Request(
+                f"{base}/api/media?media_type=comic",
+                headers={"Host": f"8.8.8.8:{port}", "Authorization": "Bearer test-secret-token"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx_pub:
+                urllib.request.urlopen(req_pub, timeout=5)
+            self.assertEqual(ctx_pub.exception.code, 403)
+
+            # Valid RFC1918 and Tailscale Host headers + valid Bearer token -> 200
+            for lan_ip in ("192.168.1.50", "100.75.10.20"):
+                req_ok = urllib.request.Request(
+                    f"{base}/api/media?media_type=comic",
+                    headers={"Host": f"{lan_ip}:{port}", "Authorization": "Bearer test-secret-token"},
+                )
+                with urllib.request.urlopen(req_ok, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    data = json.loads(resp.read().decode("utf-8"))
+                    self.assertIsInstance(data, list)
+
+            # POST /api/media/status from LAN without Bearer token -> 401
+            req_post_no_tok = urllib.request.Request(
+                f"{base}/api/media/status",
+                data=json.dumps({"id": "nonexistent", "watchlist_status": "reading"}).encode("utf-8"),
+                headers={"Host": f"192.168.1.50:{port}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx_post_no_tok:
+                urllib.request.urlopen(req_post_no_tok, timeout=5)
+            self.assertEqual(ctx_post_no_tok.exception.code, 401)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()
