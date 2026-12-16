@@ -193,3 +193,9 @@ Antigravity `sidecar_sdk/preload.js` injects host `--muted`/`--border`/`--accent
 `store.steampowered.com/api/appdetails` throttles around ~200 requests per 5 minutes, single-player games naturally lose launch CCU, and `Mostakim2005/database-manager` is a public repo where friend SteamIDs or personal ownership lists must never leak.
 * **Strict Rule:** **NEVER** call `appdetails` uncached across deal batches, **NEVER** apply CCU decay penalties to single-player profiles (`ignore_ccu_decay: true`), and **NEVER** commit `friends_local.json`, `deals_live_cache.json`, `seen_deals.json`, or `owned_by` fields into git.
 * **Protected Code Anchors:** `src/scrapers/steam_deal_radar.py :: get_cached_appdetails`, `src/scrapers/steam_deal_radar.py :: evaluate_deal_against_config`, `src/scrapers/steam_deal_radar.py :: build_public_snapshot`
+
+### Zero-Fabrication Benchmarks & CSV-to-SQLite Boundary (`Rejected / Waived`)
+Mathematically extrapolating or interpolating missing GPU/CPU FPS rows into `data/games/benchmarks.csv` (or stamping store URLs as benchmark sources) pollutes measured data and is **rejected**.
+* **Strict Rule:** **NEVER** extrapolate or fabricate `avg_fps` / `low_1pct_fps` / `low_01pct_fps` rows in `data/games/benchmarks.csv`. Only ingest verified rows from cached public datasets (`%LOCALAPPDATA%\SharedLibraries\benchmark-datasets\`) or `yt-dlp` YouTube benchmark videos via `src/scrapers/real_benchmark_collector.py`.
+* **Storage Architecture:** Keep `data/games/benchmarks.csv` as the plain-text Git source of truth and `*.sqlite` as gitignored compiled query artifacts rebuilt by `src/db_export.py`.
+* **Protected Code Anchors:** `src/scrapers/real_benchmark_collector.py :: extract_measured_rows`, `src/db_export.py :: export_game_benchmarks`

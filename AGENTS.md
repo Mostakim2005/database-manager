@@ -6,6 +6,7 @@
 - **Start local server (`:8770`):** `start-server.bat` (or `python src/server.py`)
 - **CLI smoke test:** `run-cli.bat` (or `python src/server.py --cli`)
 - **Compile & verify SQLite:** `python src/db_export.py` then `python src/db_export.py --verify`
+- **Real Benchmarks (Multi-Batch):** `py src/scrapers/real_benchmark_collector.py --status | --download-datasets | --next-batch | --batch <K> | --offline-datasets` (reuses one-time cache in `%LOCALAPPDATA%\SharedLibraries\benchmark-datasets\`)
 - **Smoke check:** `python scripts/validate-repo.py` and `python -m unittest discover -s tests -q`.
 - **Doc Impact Check:** `python "%USERPROFILE%\.agent-framework\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .`
 
@@ -20,7 +21,7 @@
 *(Mirrored in `.github/workflows/ci.yml` and `local-ci.ps1`.)*
 - **Syntax & Schema:** `python -m py_compile ...` across `src/` modules and JSON parse across `data/*/*.json`.
 - **SQLite Build & Verify:** `python src/db_export.py && python src/db_export.py --verify && python src/db_verify.py`
-- **Domain CLIs:** `python src/server.py --cli`, `python src/compatibility_engine.py --demo`, `python src/catalog_classifier.py --games|--ai|--media|--github`, `python src/media/cli.py --verify --json`, `python src/github/cli.py --verify --json`, `python src/scrapers/benchmark_ingest.py --verify`, `python src/scrapers/tga_ingest.py --offline --dry-run`, `python src/scrapers/steam_deal_radar.py --offline --dry-run`, `python src/ai_explorer.py --pareto`.
+- **Domain CLIs:** `python src/server.py --cli`, `python src/compatibility_engine.py --demo`, `python src/catalog_classifier.py --games|--ai|--media|--github`, `python src/media/cli.py --verify --json`, `python src/github/cli.py --verify --json`, `python src/scrapers/benchmark_ingest.py --verify`, `python src/scrapers/real_benchmark_collector.py --status`, `python src/scrapers/tga_ingest.py --offline --dry-run`, `python src/scrapers/steam_deal_radar.py --offline --dry-run`, `python src/ai_explorer.py --pareto`.
 - **Unit Tests:** `python -m unittest discover -s tests -v`
 - **Local Verification Runner:** `powershell -NoProfile -ExecutionPolicy Bypass -File .\local-ci.ps1`
 - **Structure & Doc Parity:** `python scripts/validate-repo.py`.

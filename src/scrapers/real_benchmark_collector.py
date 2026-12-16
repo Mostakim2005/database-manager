@@ -61,6 +61,8 @@ GPU_QUERY_LABEL = {
     "rtx-2070": "RTX 2070",
     "rtx-3060": "RTX 3060 12GB",
     "rtx-2070-super": "RTX 2070 Super",
+    "rtx-4060": "RTX 4060 8GB",
+    "rx-7800-xt": "RX 7800 XT",
 }
 
 GPU_NAME_TOKENS = {
@@ -72,6 +74,8 @@ GPU_NAME_TOKENS = {
     "rtx-2070": ["rtx 2070"],
     "rtx-3060": ["rtx 3060"],
     "rtx-2070-super": ["2070 super"],
+    "rtx-4060": ["rtx 4060"],
+    "rx-7800-xt": ["rx 7800 xt", "7800 xt"],
 }
 
 AVG_RE = re.compile(
@@ -108,22 +112,26 @@ def download_datasets(force: bool = False) -> None:
             print(f"WARN    {fname} download failed: {exc}")
 
 
-def load_pcgb_index() -> dict[str, dict[str, str]]:
-    """Index Hugging Face pcgamebenchmarks games.csv by normalized game title."""
+def load_pcgb_index() -> tuple[dict[str, dict[str, str]], dict[str, dict[str, str]]]:
+    """Index Hugging Face pcgamebenchmarks games.csv by steam_appid and normalized title."""
     path = CACHE_DIR / "pcgb_games.csv"
     if not path.exists():
-        return {}
-    idx: dict[str, dict[str, str]] = {}
+        return {}, {}
+    by_title: dict[str, dict[str, str]] = {}
+    by_appid: dict[str, dict[str, str]] = {}
     try:
         with path.open("r", encoding="utf-8", errors="ignore", newline="") as f:
             reader = csv.DictReader(f)
             for row in reader:
                 title = row.get("name") or row.get("title") or row.get("game") or ""
                 if title:
-                    idx[norm_title(title)] = row
+                    by_title[norm_title(title)] = row
+                appid = (row.get("steam_appid") or "").strip()
+                if appid:
+                    by_appid[appid] = row
     except Exception:
-        return {}
-    return idx
+        return {}, {}
+    return by_title, by_appid
 
 
 def lookup_pcgb_fps(pcgb_row: dict[str, str], gpu_id: str) -> float | None:
@@ -241,6 +249,7 @@ def main() -> int:
     parser.add_argument("--status", action="store_true", help="Show multi-batch sweep progress.")
     parser.add_argument("--batch", type=int, help="Run a specific 1-indexed batch number.")
     parser.add_argument("--next-batch", action="store_true", help="Run the next uncompleted batch.")
+    parser.add_argument("--offline-datasets", action="store_true", help="Sweep all games against cached local datasets only (zero network/yt-dlp).")
     parser.add_argument("--batch-size", type=int, default=10, help="Games per batch (default: 10).")
     parser.add_argument("--games", help="Explicit comma-separated game IDs.")
     parser.add_argument("--gpus", default=",".join(ALL_LADDER_GPUS), help="Comma-separated GPU IDs.")
@@ -270,7 +279,10 @@ def main() -> int:
     elif args.batch:
         batch_num = args.batch
 
-    if batch_num is not None:
+    if args.offline_datasets:
+        target_ids = [g["id"] for g in items]
+        print(f"=== OFFLINE DATASET SWEEP ({len(target_ids)} games, GPUs={args.gpus}) ===")
+    elif batch_num is not None:
         total_batches = math.ceil(len(items) / args.batch_size)
         if batch_num < 1 or batch_num > total_batches:
             print(f"Batch {batch_num} out of range (1..{total_batches}).")
@@ -286,7 +298,7 @@ def main() -> int:
         return 0
 
     target_gpus = [x.strip() for x in args.gpus.split(",") if x.strip()]
-    pcgb_index = load_pcgb_index()
+    pcgb_by_title, pcgb_by_appid = load_pcgb_index()
     today = datetime.date.today().isoformat()
 
     with BENCH_CSV.open("r", encoding="utf-8", newline="") as f:
@@ -296,8 +308,12 @@ def main() -> int:
 
     collected: list[list[str]] = []
     for gid in target_ids:
-        gname = by_id[gid]["name"]
-        pcgb_row = pcgb_index.get(norm_title(gname))
+        gobj = by_id[gid]
+        gname = gobj["name"]
+        appid = str(gobj.get("steamAppId") or "").strip()
+        pcgb_row = pcgb_by_appid.get(appid) if appid else None
+        if pcgb_row is None:
+            pcgb_row = pcgb_by_title.get(norm_title(gname))
         for gpu_id in target_gpus:
             if (gid, args.cpu, gpu_id) in existing_game_gpu:
                 continue
@@ -305,6 +321,7 @@ def main() -> int:
             if pcgb_row is not None:
                 ds_fps = lookup_pcgb_fps(pcgb_row, gpu_id)
                 if ds_fps is not None:
+                    src = (pcgb_row.get("page_url") or "").strip() or "https://huggingface.co/datasets/pcgamebenchmarks/pc-game-system-requirements-fps"
                     row = [
                         gid,
                         args.cpu,
@@ -314,7 +331,7 @@ def main() -> int:
                         f"{ds_fps:.1f}",
                         "0.0",
                         "0.0",
-                        "https://huggingface.co/datasets/pcgamebenchmarks/pc-game-system-requirements-fps",
+                        src,
                         today,
                     ]
                     key = (row[0], row[1], row[2], row[3], row[4])
@@ -322,8 +339,12 @@ def main() -> int:
                         existing_keys.add(key)
                         existing_game_gpu.add((gid, args.cpu, gpu_id))
                         collected.append(row)
-                        print(f"DATASET   {row[0]} | {row[2]} | 1080p High = {row[5]} avg FPS | pcgamebenchmarks")
+                        if not args.offline_datasets:
+                            print(f"DATASET   {row[0]} | {row[2]} | 1080p High = {row[5]} avg FPS | pcgamebenchmarks")
                         continue
+
+            if args.offline_datasets:
+                continue
 
             # 2. Fallback to real YouTube benchmark videos via yt-dlp
             videos = query_youtube(gname, gpu_id)
