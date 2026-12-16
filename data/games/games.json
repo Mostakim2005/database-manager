@@ -21802,7 +21802,7 @@
     },
     "bench": {
       "playable": {
-        "fps": "75-95 fps at 1080p High (est.)",
+        "fps": "122 avg fps at 1080p Medium / 159 avg fps at 1080p Low (measured on 5600G Vega 7)",
         "settings": "1080p High on Ryzen 5 5600GT Vega 7."
       },
       "sixty": {
@@ -21815,7 +21815,9 @@
         "fps900": "95-120 fps at 900p High (est.)",
         "settings900": "900p High native"
       },
-      "source": []
+      "source": [
+        "https://www.youtube.com/watch?v=LX-jYFnvMxc"
+      ]
     },
     "upgradeTiers": {
       "rx-580-8gb": "1080p Max: 140+ avg FPS",
@@ -21910,7 +21912,7 @@
     },
     "bench": {
       "playable": {
-        "fps": "42 avg / 30 1% low fps at 900p Low (est.)",
+        "fps": "~50-60 fps at 1080p Low / ~80-110 fps at 900p Low (5600G Vega 7 test)",
         "settings": "900p Low on Ryzen 5 5600GT Vega 7."
       },
       "sixty": {
@@ -21923,7 +21925,9 @@
         "fps900": "40-50 fps at 900p Low (est.)",
         "settings900": "900p Low"
       },
-      "source": []
+      "source": [
+        "https://www.youtube.com/watch?v=w3HxkSVy14c"
+      ]
     },
     "upgradeTiers": {
       "rx-580-8gb": "1080p High: 68 avg FPS",
@@ -22018,7 +22022,7 @@
     },
     "bench": {
       "playable": {
-        "fps": "32 avg / 22 1% low fps at 720p Low + FSR Perf (est.)",
+        "fps": "~25-35 fps at 1080p Low native / ~40-50 fps with FSR (5600G Vega 7 test)",
         "settings": "720p Low + FSR Perf on Ryzen 5 5600GT Vega 7."
       },
       "sixty": {
@@ -22031,7 +22035,9 @@
         "fps900": "28-38 fps at 720p-900p Low + FSR (est.)",
         "settings900": "720p-900p Low + FSR Perf"
       },
-      "source": []
+      "source": [
+        "https://www.youtube.com/watch?v=FAYbJpEXpgU"
+      ]
     },
     "upgradeTiers": {
       "rx-580-8gb": "1080p Medium + FSR Q: 56 avg FPS",
@@ -22558,7 +22564,7 @@
     },
     "bench": {
       "playable": {
-        "fps": "52 avg / 34 1% low fps at 1080p Performance Mode (est.)",
+        "fps": "~60-90 avg / ~40-55 1% low fps at 1080p Performance Mode (5600GT Vega 7 test)",
         "settings": "Performance Mode / DX12 Low + TSR on Ryzen 5 5600GT Vega 7 (Lumen off)."
       },
       "sixty": {
@@ -22571,7 +22577,10 @@
         "fps900": "55-65 fps at 900p Performance Mode",
         "settings900": "900p Performance Mode"
       },
-      "source": []
+      "source": [
+        "https://www.youtube.com/watch?v=r4DBP92OtNo",
+        "https://www.youtube.com/watch?v=JZi_MLk57yA"
+      ]
     },
     "upgradeTiers": {
       "rx-580-8gb": "1080p Medium: 85 avg FPS",
