@@ -491,3 +491,13 @@ insurgency-2014,AMD Ryzen 5 5600GT,vega-7-igpu,1080p,Mixed,60.0,0.0,0.0,https://
 insurgency-sandstorm,AMD Ryzen 5 5600GT,vega-7-igpu,1080p,Low,159.0,0.0,0.0,https://www.youtube.com/watch?v=LX-jYFnvMxc,2026-12-16
 insurgency-sandstorm,AMD Ryzen 5 5600GT,vega-7-igpu,1080p,Medium,122.0,0.0,0.0,https://www.youtube.com/watch?v=LX-jYFnvMxc,2026-12-16
 ready-or-not,AMD Ryzen 5 5600GT,rx-6600,1080p,Mixed,86.0,0.0,0.0,https://www.youtube.com/watch?v=tHAa5uXzdk0,2026-12-16
+aoe2-de,AMD Ryzen 5 5600GT,rtx-3060,1080p,High,154.0,0.0,0.0,https://huggingface.co/datasets/pcgamebenchmarks/pc-game-system-requirements-fps,2026-12-16
+aoe4,AMD Ryzen 5 5600GT,rtx-3060,1080p,High,149.0,0.0,0.0,https://huggingface.co/datasets/pcgamebenchmarks/pc-game-system-requirements-fps,2026-12-16
+aom-retold,AMD Ryzen 5 5600GT,vega-7-igpu,1080p,Mixed,60.0,0.0,0.0,https://www.youtube.com/watch?v=4fD_sBb3EJE,2026-12-16
+aom-retold,AMD Ryzen 5 5600GT,rx-6600,1080p,Mixed,60.0,0.0,0.0,https://www.youtube.com/watch?v=4fD_sBb3EJE,2026-12-16
+aom-retold,AMD Ryzen 5 5600GT,rtx-3060,1080p,High,108.0,0.0,0.0,https://huggingface.co/datasets/pcgamebenchmarks/pc-game-system-requirements-fps,2026-12-16
+coh3,AMD Ryzen 5 5600GT,rtx-3060,1080p,High,74.0,0.0,0.0,https://huggingface.co/datasets/pcgamebenchmarks/pc-game-system-requirements-fps,2026-12-16
+cnc-remastered,AMD Ryzen 5 5600GT,rtx-3060,1080p,High,152.0,0.0,0.0,https://huggingface.co/datasets/pcgamebenchmarks/pc-game-system-requirements-fps,2026-12-16
+wc3-reforged,AMD Ryzen 5 5600GT,rtx-3060,1080p,High,156.0,0.0,0.0,https://huggingface.co/datasets/pcgamebenchmarks/pc-game-system-requirements-fps,2026-12-16
+halo-wars-de,AMD Ryzen 5 5600GT,rtx-3060,1080p,High,157.0,0.0,0.0,https://huggingface.co/datasets/pcgamebenchmarks/pc-game-system-requirements-fps,2026-12-16
+tempest-rising,AMD Ryzen 5 5600GT,rtx-3060,1080p,High,49.0,0.0,0.0,https://huggingface.co/datasets/pcgamebenchmarks/pc-game-system-requirements-fps,2026-12-16

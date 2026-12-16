@@ -47,3 +47,4 @@ data/book/cover_cache/
 data/games/friends_local.json
 data/games/deals_live_cache.json
 data/games/seen_deals.json
+data/games/benchmark_sweep_state.json
