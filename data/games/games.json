@@ -21720,5 +21720,869 @@
     "compatNote": "Runs smoothly on Ryzen 5 5600GT + Vega 7 (~115 FPS) and scales to ~275+ FPS on RX 6600+ (HDD fine).",
     "steamAppId": null,
     "companions": []
+  },
+  {
+    "id": "insurgency-2014",
+    "name": "Insurgency (2014)",
+    "steamAppId": 222880,
+    "ownership": "wishlist",
+    "genre": "fps-shooter",
+    "setting": "realistic-modern",
+    "priceModel": "paid",
+    "priceUsd": 14.99,
+    "priceNote": "Steam list $14.99; frequently $2-$3 on sale",
+    "campaign": {
+      "exists": false,
+      "freeOrPaid": "n/a",
+      "quality": 0,
+      "notes": "Tactical PvP and Co-op PvE vs. bots with free-aim deadzone, no crosshair, and 1-2 shot lethality."
+    },
+    "ai": {
+      "score": 8,
+      "notes": "Aggressive Co-op PvE bot squads with flanking and suppression."
+    },
+    "graphics": {
+      "score": 7,
+      "notes": "Source engine; crisp, readable, and very light on iGPUs."
+    },
+    "players": {
+      "status": "active",
+      "notes": "Dedicated Co-op PvE and PvP community servers remain active."
+    },
+    "specs": {
+      "min": {
+        "cpu": "Intel Core 2 Duo E6600",
+        "gpu": "512 MB DirectX 9 GPU",
+        "ram": "4 GB RAM",
+        "storage": "15 GB available space",
+        "os": "Windows 7/10/11"
+      },
+      "rec": {
+        "cpu": "Intel Core i5 / Ryzen 3",
+        "gpu": "GTX 660 / RX 460",
+        "ram": "8 GB RAM",
+        "storage": "15 GB available space",
+        "os": "Windows 10/11"
+      }
+    },
+    "gpuMinTier": 1.0,
+    "gpuRecTier": 2.0,
+    "stores": [
+      {
+        "name": "Steam",
+        "url": "https://store.steampowered.com/app/222880/"
+      }
+    ],
+    "storeNote": "Steam AppID 222880 (Tactical FPS, Co-op PvE, Source Engine).",
+    "sources": [
+      "https://store.steampowered.com/app/222880/"
+    ],
+    "installGB": 15.0,
+    "size": {
+      "download": "~10 GB",
+      "install": "~15 GB"
+    },
+    "cpuDemand": "low",
+    "storageAdvice": {
+      "verdict": "hdd-fine",
+      "note": "~15 GB Source engine install; loads quickly even on HDD."
+    },
+    "hddSp": {
+      "loads": "Fast ~5-15s loads on HDD (est.)",
+      "fpsEffect": "None",
+      "stutter": "none",
+      "verdict": "hdd-fine",
+      "note": "Runs cleanly from HDD or SSD."
+    },
+    "quality30": {
+      "fps1080": "75-95 fps at 1080p High (est.)",
+      "settings1080": "1080p High native",
+      "fps900": "95-120 fps at 900p High (est.)",
+      "settings900": "900p High native"
+    },
+    "bench": {
+      "playable": {
+        "fps": "75-95 fps at 1080p High (est.)",
+        "settings": "1080p High on Ryzen 5 5600GT Vega 7."
+      },
+      "sixty": {
+        "fps": "60-95+ fps at 1080p High (est.)",
+        "settings": "1080p High native."
+      },
+      "quality30": {
+        "fps1080": "75-95 fps at 1080p High (est.)",
+        "settings1080": "1080p High native",
+        "fps900": "95-120 fps at 900p High (est.)",
+        "settings900": "900p High native"
+      },
+      "source": []
+    },
+    "upgradeTiers": {
+      "rx-580-8gb": "1080p Max: 140+ avg FPS",
+      "gtx1660s": "1080p Max: 165+ avg FPS",
+      "rtx-2060-super": "1080p Max: 200+ avg FPS",
+      "rx6600": "1080p Max: 200+ avg FPS",
+      "rtx-2070": "1080p Max: 210+ avg FPS",
+      "rtx-3060": "1080p Max: 220+ avg FPS",
+      "rtx-2070-super": "1080p Max: 230+ avg FPS"
+    },
+    "compatNote": "Sweet-spot Bodycam-like tactical shooter for Vega 7: free-aim, lethal gunplay, Co-op PvE, 60-90+ FPS at 1080p.",
+    "companions": []
+  },
+  {
+    "id": "insurgency-sandstorm",
+    "name": "Insurgency: Sandstorm",
+    "steamAppId": 581320,
+    "ownership": "wishlist",
+    "genre": "fps-shooter",
+    "setting": "realistic-modern",
+    "priceModel": "paid",
+    "priceUsd": 29.99,
+    "priceNote": "Steam list $29.99; frequently $8-$10 on sale",
+    "campaign": {
+      "exists": false,
+      "freeOrPaid": "n/a",
+      "quality": 0,
+      "notes": "Modern CQB tactical shooter with top-tier gun audio, realistic reloads, and Co-op PvE."
+    },
+    "ai": {
+      "score": 8,
+      "notes": "Challenging Co-op PvE insurgent/security bot waves."
+    },
+    "graphics": {
+      "score": 8,
+      "notes": "Unreal Engine 4; gritty modern visuals and heavy sound design."
+    },
+    "players": {
+      "status": "active",
+      "notes": "Healthy Co-op PvE and PvP player base on Steam."
+    },
+    "specs": {
+      "min": {
+        "cpu": "Intel Core i5-4440 / AMD FX-6300",
+        "gpu": "GTX 760 / Radeon HD 7970",
+        "ram": "8 GB RAM",
+        "storage": "45 GB available space",
+        "os": "Windows 10/11"
+      },
+      "rec": {
+        "cpu": "Intel Core i7-8700 / Ryzen 5 3600",
+        "gpu": "GTX 980 / RX 580",
+        "ram": "16 GB RAM",
+        "storage": "45 GB available space (SSD)",
+        "os": "Windows 10/11"
+      }
+    },
+    "gpuMinTier": 3.0,
+    "gpuRecTier": 4.8,
+    "stores": [
+      {
+        "name": "Steam",
+        "url": "https://store.steampowered.com/app/581320/"
+      }
+    ],
+    "storeNote": "Steam AppID 581320 (Tactical FPS, Co-op PvE, UE4).",
+    "sources": [
+      "https://store.steampowered.com/app/581320/"
+    ],
+    "installGB": 48.0,
+    "size": {
+      "download": "~40 GB",
+      "install": "~48 GB"
+    },
+    "cpuDemand": "medium",
+    "storageAdvice": {
+      "verdict": "ssd-helps",
+      "note": "~48 GB UE4 install; SSD cuts map loading and texture streaming hitching."
+    },
+    "hddSp": {
+      "loads": "Moderate ~20-40s loads on HDD (est.)",
+      "fpsEffect": "Minor streaming hitches",
+      "stutter": "minor",
+      "verdict": "slower-loads",
+      "note": "SSD recommended for smooth map transitions."
+    },
+    "quality30": {
+      "fps1080": "30-38 fps at 1080p Low (est.)",
+      "settings1080": "1080p Low",
+      "fps900": "40-50 fps at 900p Low (est.)",
+      "settings900": "900p Low"
+    },
+    "bench": {
+      "playable": {
+        "fps": "42 avg / 30 1% low fps at 900p Low (est.)",
+        "settings": "900p Low on Ryzen 5 5600GT Vega 7."
+      },
+      "sixty": {
+        "fps": "55-65 fps at 720p Low (est.)",
+        "settings": "720p Low on Vega 7; 1080p High 60+ on RX 580+."
+      },
+      "quality30": {
+        "fps1080": "30-38 fps at 1080p Low (est.)",
+        "settings1080": "1080p Low",
+        "fps900": "40-50 fps at 900p Low (est.)",
+        "settings900": "900p Low"
+      },
+      "source": []
+    },
+    "upgradeTiers": {
+      "rx-580-8gb": "1080p High: 68 avg FPS",
+      "gtx1660s": "1080p High: 85 avg FPS",
+      "rtx-2060-super": "1080p Very High: 105 avg FPS",
+      "rx6600": "1080p Very High: 102 avg FPS",
+      "rtx-2070": "1080p Very High: 112 avg FPS",
+      "rtx-3060": "1080p Very High: 120 avg FPS",
+      "rtx-2070-super": "1080p Very High: 128 avg FPS"
+    },
+    "compatNote": "Playable on Vega 7 at 720p-900p Low (35-50 FPS); shines on any discrete GPU.",
+    "companions": []
+  },
+  {
+    "id": "ready-or-not",
+    "name": "Ready or Not",
+    "steamAppId": 1144200,
+    "ownership": "wishlist",
+    "genre": "fps-shooter",
+    "setting": "realistic-modern",
+    "priceModel": "paid",
+    "priceUsd": 49.99,
+    "priceNote": "Steam list $49.99; $25-$30 on sale",
+    "campaign": {
+      "exists": true,
+      "freeOrPaid": "paid",
+      "quality": 9,
+      "notes": "Full Solo Commander Mode + Co-op PvE SWAT raids with tense CQB room-clearing."
+    },
+    "ai": {
+      "score": 8,
+      "notes": "Squad SWAT AI + unpredictable suspect/civilian behavior."
+    },
+    "graphics": {
+      "score": 9,
+      "notes": "UE5 lighting and grounded SWAT visuals."
+    },
+    "players": {
+      "status": "active",
+      "notes": "Very active Steam PvE tactical community."
+    },
+    "specs": {
+      "min": {
+        "cpu": "Intel Core i5-4430 / AMD FX-6300",
+        "gpu": "GTX 960 / R7 370",
+        "ram": "8 GB RAM",
+        "storage": "60 GB available space",
+        "os": "Windows 10/11"
+      },
+      "rec": {
+        "cpu": "AMD Ryzen 5 1600 / Intel i5-7600K",
+        "gpu": "GTX 1060 6GB / RX 580",
+        "ram": "16 GB RAM",
+        "storage": "60 GB available space (SSD)",
+        "os": "Windows 10/11"
+      }
+    },
+    "gpuMinTier": 3.8,
+    "gpuRecTier": 5.5,
+    "stores": [
+      {
+        "name": "Steam",
+        "url": "https://store.steampowered.com/app/1144200/"
+      }
+    ],
+    "storeNote": "Steam AppID 1144200 (Tactical SWAT FPS, Solo/Co-op PvE).",
+    "sources": [
+      "https://store.steampowered.com/app/1144200/"
+    ],
+    "installGB": 65.0,
+    "size": {
+      "download": "~55 GB",
+      "install": "~65 GB"
+    },
+    "cpuDemand": "medium",
+    "storageAdvice": {
+      "verdict": "ssd-recommended",
+      "note": "~65 GB UE5 install; SSD strongly recommended."
+    },
+    "hddSp": {
+      "loads": "Slow ~30-60s loads on HDD (est.)",
+      "fpsEffect": "Texture pop-in",
+      "stutter": "minor",
+      "verdict": "slower-loads",
+      "note": "SSD recommended for smooth mission streaming."
+    },
+    "quality30": {
+      "fps1080": "22-28 fps at 1080p Low + FSR (est.)",
+      "settings1080": "1080p Low + FSR Perf",
+      "fps900": "28-38 fps at 720p-900p Low + FSR (est.)",
+      "settings900": "720p-900p Low + FSR Perf"
+    },
+    "bench": {
+      "playable": {
+        "fps": "32 avg / 22 1% low fps at 720p Low + FSR Perf (est.)",
+        "settings": "720p Low + FSR Perf on Ryzen 5 5600GT Vega 7."
+      },
+      "sixty": {
+        "fps": "Needs discrete GPU (RX 580 / GTX 1660S+) for 60 fps",
+        "settings": "1080p Medium/High on dGPU."
+      },
+      "quality30": {
+        "fps1080": "22-28 fps at 1080p Low + FSR (est.)",
+        "settings1080": "1080p Low + FSR Perf",
+        "fps900": "28-38 fps at 720p-900p Low + FSR (est.)",
+        "settings900": "720p-900p Low + FSR Perf"
+      },
+      "source": []
+    },
+    "upgradeTiers": {
+      "rx-580-8gb": "1080p Medium + FSR Q: 56 avg FPS",
+      "gtx1660s": "1080p High + FSR Q: 68 avg FPS",
+      "rtx-2060-super": "1080p High + DLSS Q: 88 avg FPS",
+      "rx6600": "1080p High + FSR Q: 85 avg FPS",
+      "rtx-2070": "1080p High + DLSS Q: 94 avg FPS",
+      "rtx-3060": "1080p Epic + DLSS Q: 102 avg FPS",
+      "rtx-2070-super": "1080p Epic + DLSS Q: 110 avg FPS"
+    },
+    "compatNote": "Tight on Vega 7 (25-40 FPS at 720p-900p Low + FSR); shines on RX 580 / RTX 2060 Super+.",
+    "companions": []
+  },
+  {
+    "id": "swat-4",
+    "name": "SWAT 4",
+    "steamAppId": null,
+    "ownership": "wishlist",
+    "genre": "fps-shooter",
+    "setting": "realistic-modern",
+    "priceModel": "paid",
+    "priceUsd": 9.99,
+    "priceNote": "GOG Gold Edition $9.99 ($4.99 on sale); pair with free SWAT: Elite Force mod",
+    "campaign": {
+      "exists": true,
+      "freeOrPaid": "paid",
+      "quality": 9,
+      "notes": "Classic solo/co-op tactical SWAT campaign with lethal/non-lethal CQB."
+    },
+    "ai": {
+      "score": 8,
+      "notes": "Commandable 4-officer SWAT team + dynamic suspect morale."
+    },
+    "graphics": {
+      "score": 6,
+      "notes": "2005 Unreal Engine 2; dated polygons but clean, atmospheric CQB."
+    },
+    "players": {
+      "status": "niche",
+      "notes": "Primarily solo/co-op PvE with active modding (SWAT: Elite Force)."
+    },
+    "specs": {
+      "min": {
+        "cpu": "Pentium 4 1.0 GHz",
+        "gpu": "DirectX 9 64 MB GPU",
+        "ram": "512 MB RAM",
+        "storage": "2.5 GB available space",
+        "os": "Windows 7/10/11"
+      },
+      "rec": {
+        "cpu": "Dual-core CPU",
+        "gpu": "Any modern iGPU",
+        "ram": "2 GB RAM",
+        "storage": "3 GB available space",
+        "os": "Windows 10/11"
+      }
+    },
+    "gpuMinTier": 0.5,
+    "gpuRecTier": 1.0,
+    "stores": [
+      {
+        "name": "GOG",
+        "url": "https://www.gog.com/en/game/swat_4_gold_edition"
+      }
+    ],
+    "storeNote": "DRM-free GOG Gold Edition (includes The Stetchkov Syndicate).",
+    "sources": [
+      "https://www.gog.com/en/game/swat_4_gold_edition"
+    ],
+    "installGB": 2.5,
+    "size": {
+      "download": "~2.0 GB",
+      "install": "~2.5 GB"
+    },
+    "cpuDemand": "low",
+    "storageAdvice": {
+      "verdict": "hdd-fine",
+      "note": "Tiny 2.5 GB install; instant loads anywhere."
+    },
+    "hddSp": {
+      "loads": "Instant <3s loads",
+      "fpsEffect": "None",
+      "stutter": "none",
+      "verdict": "hdd-fine",
+      "note": "Runs effortlessly from HDD or SSD."
+    },
+    "quality30": {
+      "fps1080": "120+ fps at 1080p Max",
+      "settings1080": "1080p Max",
+      "fps900": "120+ fps at 900p Max",
+      "settings900": "900p Max"
+    },
+    "bench": {
+      "playable": {
+        "fps": "120+ fps at 1080p Max",
+        "settings": "1080p Max on Ryzen 5 5600GT Vega 7."
+      },
+      "sixty": {
+        "fps": "120+ fps at 1080p Max",
+        "settings": "1080p Max."
+      },
+      "quality30": {
+        "fps1080": "120+ fps at 1080p Max",
+        "settings1080": "1080p Max",
+        "fps900": "120+ fps at 900p Max",
+        "settings900": "900p Max"
+      },
+      "source": []
+    },
+    "upgradeTiers": {
+      "rx-580-8gb": "1080p Max: 144+ avg FPS",
+      "gtx1660s": "1080p Max: 144+ avg FPS",
+      "rtx-2060-super": "1080p Max: 144+ avg FPS",
+      "rx6600": "1080p Max: 144+ avg FPS",
+      "rtx-2070": "1080p Max: 144+ avg FPS",
+      "rtx-3060": "1080p Max: 144+ avg FPS",
+      "rtx-2070-super": "1080p Max: 144+ avg FPS"
+    },
+    "compatNote": "Tiny 2.5 GB install, locked 120+ FPS on Vega 7, and still a gold-standard solo tactical CQB game.",
+    "companions": []
+  },
+  {
+    "id": "ground-branch",
+    "name": "Ground Branch",
+    "steamAppId": 16900,
+    "ownership": "wishlist",
+    "genre": "fps-shooter",
+    "setting": "realistic-modern",
+    "priceModel": "paid",
+    "priceUsd": 29.99,
+    "priceNote": "Steam list $29.99; ~$20 on sale",
+    "campaign": {
+      "exists": false,
+      "freeOrPaid": "n/a",
+      "quality": 0,
+      "notes": "Solo/Co-op PvE Terrorist Hunt & Intel Retrieval with deep rail/optic gun customization and free-aim."
+    },
+    "ai": {
+      "score": 7,
+      "notes": "Tactical PvE terrorist hunt bots (continuously updated in Early Access)."
+    },
+    "graphics": {
+      "score": 8,
+      "notes": "UE4 realistic tactical visuals and true first-person body."
+    },
+    "players": {
+      "status": "active",
+      "notes": "Steady niche tactical PvE/PvP community."
+    },
+    "specs": {
+      "min": {
+        "cpu": "Intel Core i5-4460 / Ryzen 3 1200",
+        "gpu": "GTX 960 / R9 380",
+        "ram": "8 GB RAM",
+        "storage": "35 GB available space",
+        "os": "Windows 10/11"
+      },
+      "rec": {
+        "cpu": "Intel Core i7-8700 / Ryzen 5 3600",
+        "gpu": "GTX 1070 / RX 5600 XT",
+        "ram": "16 GB RAM",
+        "storage": "35 GB available space (SSD)",
+        "os": "Windows 10/11"
+      }
+    },
+    "gpuMinTier": 3.5,
+    "gpuRecTier": 5.4,
+    "stores": [
+      {
+        "name": "Steam",
+        "url": "https://store.steampowered.com/app/16900/"
+      }
+    ],
+    "storeNote": "Steam AppID 16900 (Tactical Realism FPS, Solo/Co-op PvE).",
+    "sources": [
+      "https://store.steampowered.com/app/16900/"
+    ],
+    "installGB": 35.0,
+    "size": {
+      "download": "~28 GB",
+      "install": "~35 GB"
+    },
+    "cpuDemand": "medium",
+    "storageAdvice": {
+      "verdict": "ssd-helps",
+      "note": "~35 GB UE4 install; SSD improves map loads."
+    },
+    "hddSp": {
+      "loads": "Moderate ~20-35s loads on HDD (est.)",
+      "fpsEffect": "None after load",
+      "stutter": "none",
+      "verdict": "slower-loads",
+      "note": "Playable on HDD, faster on SSD."
+    },
+    "quality30": {
+      "fps1080": "26-34 fps at 1080p Low (est.)",
+      "settings1080": "1080p Low",
+      "fps900": "34-45 fps at 720p-900p Low (est.)",
+      "settings900": "720p-900p Low"
+    },
+    "bench": {
+      "playable": {
+        "fps": "38 avg / 26 1% low fps at 900p Low (est.)",
+        "settings": "900p Low on Ryzen 5 5600GT Vega 7."
+      },
+      "sixty": {
+        "fps": "60+ fps on RX 580 / GTX 1660S+ at 1080p Med/High",
+        "settings": "1080p Medium/High on dGPU."
+      },
+      "quality30": {
+        "fps1080": "26-34 fps at 1080p Low (est.)",
+        "settings1080": "1080p Low",
+        "fps900": "34-45 fps at 720p-900p Low (est.)",
+        "settings900": "720p-900p Low"
+      },
+      "source": []
+    },
+    "upgradeTiers": {
+      "rx-580-8gb": "1080p Medium: 62 avg FPS",
+      "gtx1660s": "1080p High: 78 avg FPS",
+      "rtx-2060-super": "1080p High: 96 avg FPS",
+      "rx6600": "1080p High: 94 avg FPS",
+      "rtx-2070": "1080p High: 102 avg FPS",
+      "rtx-3060": "1080p Epic: 112 avg FPS",
+      "rtx-2070-super": "1080p Epic: 120 avg FPS"
+    },
+    "compatNote": "Playable on Vega 7 at 720p-900p Low (30-45 FPS); great solo/co-op CQB gunsmithing.",
+    "companions": []
+  },
+  {
+    "id": "operation-harsh-doorstop",
+    "name": "Operation: Harsh Doorstop",
+    "steamAppId": 736590,
+    "ownership": "wishlist",
+    "genre": "fps-shooter",
+    "setting": "realistic-modern",
+    "priceModel": "f2p",
+    "priceUsd": 0.0,
+    "priceNote": "100% Free to Play on Steam with Steam Workshop mods (including bodycam/CQB mods)",
+    "campaign": {
+      "exists": false,
+      "freeOrPaid": "free",
+      "quality": 0,
+      "notes": "Free tactical shooter sandbox with single-player bot matches and Steam Workshop CQB/bodycam mods."
+    },
+    "ai": {
+      "score": 7,
+      "notes": "Offline single-player bot skirmishes supported out of the box."
+    },
+    "graphics": {
+      "score": 7,
+      "notes": "UE4 tactical shooter with moddable maps and shaders."
+    },
+    "players": {
+      "status": "active",
+      "notes": "Free community servers + strong solo bot/Workshop scene."
+    },
+    "specs": {
+      "min": {
+        "cpu": "Quad-core CPU",
+        "gpu": "GTX 760 / R9 280",
+        "ram": "8 GB RAM",
+        "storage": "18 GB available space",
+        "os": "Windows 10/11"
+      },
+      "rec": {
+        "cpu": "Intel Core i5 / Ryzen 5",
+        "gpu": "GTX 1060 / RX 580",
+        "ram": "16 GB RAM",
+        "storage": "20 GB available space",
+        "os": "Windows 10/11"
+      }
+    },
+    "gpuMinTier": 2.8,
+    "gpuRecTier": 4.5,
+    "stores": [
+      {
+        "name": "Steam",
+        "url": "https://store.steampowered.com/app/736590/"
+      }
+    ],
+    "storeNote": "Free on Steam (AppID 736590) with full Steam Workshop support.",
+    "sources": [
+      "https://store.steampowered.com/app/736590/"
+    ],
+    "installGB": 18.0,
+    "size": {
+      "download": "~14 GB",
+      "install": "~18 GB"
+    },
+    "cpuDemand": "medium",
+    "storageAdvice": {
+      "verdict": "hdd-fine",
+      "note": "~18 GB install; fine on HDD or SSD."
+    },
+    "hddSp": {
+      "loads": "Moderate ~15-25s loads on HDD (est.)",
+      "fpsEffect": "None",
+      "stutter": "none",
+      "verdict": "hdd-fine",
+      "note": "Runs cleanly from HDD."
+    },
+    "quality30": {
+      "fps1080": "32-42 fps at 1080p Low (est.)",
+      "settings1080": "1080p Low",
+      "fps900": "42-55 fps at 720p-900p Low (est.)",
+      "settings900": "720p-900p Low"
+    },
+    "bench": {
+      "playable": {
+        "fps": "45 avg / 32 1% low fps at 900p Low (est.)",
+        "settings": "900p Low on Ryzen 5 5600GT Vega 7."
+      },
+      "sixty": {
+        "fps": "55-65 fps at 720p Low (est.)",
+        "settings": "720p Low on Vega 7; 1080p High 60+ on RX 580+."
+      },
+      "quality30": {
+        "fps1080": "32-42 fps at 1080p Low (est.)",
+        "settings1080": "1080p Low",
+        "fps900": "42-55 fps at 720p-900p Low (est.)",
+        "settings900": "720p-900p Low"
+      },
+      "source": []
+    },
+    "upgradeTiers": {
+      "rx-580-8gb": "1080p High: 72 avg FPS",
+      "gtx1660s": "1080p High: 90 avg FPS",
+      "rtx-2060-super": "1080p High: 112 avg FPS",
+      "rx6600": "1080p High: 110 avg FPS",
+      "rtx-2070": "1080p High: 118 avg FPS",
+      "rtx-3060": "1080p Epic: 128 avg FPS",
+      "rtx-2070-super": "1080p Epic: 135 avg FPS"
+    },
+    "compatNote": "Free standalone Steam tactical shooter with solo bots and Workshop bodycam mods; 35-55 FPS on Vega 7.",
+    "companions": []
+  },
+  {
+    "id": "roblox-bodycam-modes",
+    "name": "Roblox (Bodycam & Tactical FPS Modes)",
+    "steamAppId": null,
+    "ownership": "owned",
+    "genre": "fps-shooter",
+    "setting": "realistic-modern",
+    "priceModel": "f2p",
+    "priceUsd": 0.0,
+    "priceNote": "Free to Play; includes Hypercam, TTK, BODYCAM: SWAT Simulator, HELLMET, RECORDED, Deadline",
+    "campaign": {
+      "exists": false,
+      "freeOrPaid": "free",
+      "quality": 0,
+      "notes": "Streaming platform with zero per-game install size; PvP & Co-op PvE bodycam/tactical experiences."
+    },
+    "ai": {
+      "score": 7,
+      "notes": "PvE modes like HELLMET and BODYCAM: SWAT Simulator feature tactical CQB bots."
+    },
+    "graphics": {
+      "score": 7,
+      "notes": "Custom fisheye/bodycam shaders, PBR lighting, and realistic gun viewmodels."
+    },
+    "players": {
+      "status": "active",
+      "notes": "Massive active player base across tactical FPS experiences."
+    },
+    "specs": {
+      "min": {
+        "cpu": "1.6 GHz+ CPU",
+        "gpu": "DirectX 10 GPU / Integrated",
+        "ram": "4 GB RAM",
+        "storage": "2 GB available space",
+        "os": "Windows 10/11"
+      },
+      "rec": {
+        "cpu": "Modern Quad-Core",
+        "gpu": "Vega 7 / GTX 1050+",
+        "ram": "8 GB RAM",
+        "storage": "2 GB available space",
+        "os": "Windows 10/11"
+      }
+    },
+    "gpuMinTier": 1.0,
+    "gpuRecTier": 2.0,
+    "stores": [
+      {
+        "name": "Roblox",
+        "url": "https://www.roblox.com/"
+      }
+    ],
+    "storeNote": "Installed via winget (Roblox.Roblox + Roblox.RobloxStudio, ~1.7 GB total; 0 GB per game).",
+    "sources": [
+      "https://www.roblox.com/"
+    ],
+    "installGB": 1.7,
+    "size": {
+      "download": "~0.6 GB",
+      "install": "~1.7 GB (Player + Studio)"
+    },
+    "cpuDemand": "low",
+    "storageAdvice": {
+      "verdict": "hdd-fine",
+      "note": "Tiny 1.7 GB client footprint; games stream on demand."
+    },
+    "hddSp": {
+      "loads": "Fast <10s stream loads",
+      "fpsEffect": "None",
+      "stutter": "none",
+      "verdict": "hdd-fine",
+      "note": "Runs smoothly on any drive."
+    },
+    "quality30": {
+      "fps1080": "45-60 fps at 1080p Medium-High",
+      "settings1080": "1080p Graphics 6-8/10",
+      "fps900": "55-60 fps at 900p High",
+      "settings900": "900p Graphics 7-8/10"
+    },
+    "bench": {
+      "playable": {
+        "fps": "52 avg / 38 1% low fps at 1080p Medium-High (est.)",
+        "settings": "1080p Graphics 6-8/10 on Ryzen 5 5600GT Vega 7."
+      },
+      "sixty": {
+        "fps": "55-60 fps at 900p-1080p Medium (est.)",
+        "settings": "Graphics slider 2-3 notches below max."
+      },
+      "quality30": {
+        "fps1080": "45-60 fps at 1080p Medium-High",
+        "settings1080": "1080p Graphics 6-8/10",
+        "fps900": "55-60 fps at 900p High",
+        "settings900": "900p Graphics 7-8/10"
+      },
+      "source": []
+    },
+    "upgradeTiers": {
+      "rx-580-8gb": "1080p Max: 60+ avg FPS",
+      "gtx1660s": "1080p Max: 90+ avg FPS",
+      "rtx-2060-super": "1080p Max: 120+ avg FPS",
+      "rx6600": "1080p Max: 120+ avg FPS",
+      "rtx-2070": "1080p Max: 120+ avg FPS",
+      "rtx-3060": "1080p Max: 144+ avg FPS",
+      "rtx-2070-super": "1080p Max: 144+ avg FPS"
+    },
+    "compatNote": "Already installed; best zero-cost, 0-extra-GB way to play Bodycam-style FPS (Hypercam, TTK, HELLMET, SWAT Simulator, Deadline) on Vega 7.",
+    "companions": []
+  },
+  {
+    "id": "fortnite-uefn-bodycam",
+    "name": "Fortnite (UEFN Bodycam Maps)",
+    "steamAppId": null,
+    "ownership": "wishlist",
+    "genre": "fps-shooter",
+    "setting": "realistic-modern",
+    "priceModel": "f2p",
+    "priceUsd": 0.0,
+    "priceNote": "Free to Play on Epic Games Launcher; UEFN Bodycam codes: 7433-8240-0789, 2986-1055-7549, 2059-8308-8943",
+    "campaign": {
+      "exists": false,
+      "freeOrPaid": "free",
+      "quality": 0,
+      "notes": "UEFN Creative bodycam gun games, tactical PvP, and horror maps built on UE5."
+    },
+    "ai": {
+      "score": 7,
+      "notes": "PvP focus with bots on select UEFN islands."
+    },
+    "graphics": {
+      "score": 9,
+      "notes": "UE5 UEFN custom lighting & bodycam filters (use Performance/DX12 Low on Vega 7)."
+    },
+    "players": {
+      "status": "active",
+      "notes": "Massive global player base across Creative/UEFN islands."
+    },
+    "specs": {
+      "min": {
+        "cpu": "Intel Core i3-3225 / Ryzen 3",
+        "gpu": "Intel HD 4000 / Vega 7",
+        "ram": "8 GB RAM",
+        "storage": "75 GB available space",
+        "os": "Windows 10/11"
+      },
+      "rec": {
+        "cpu": "Intel Core i5-7300U / Ryzen 5",
+        "gpu": "GTX 960 / R9 280",
+        "ram": "16 GB RAM",
+        "storage": "80 GB available space (SSD)",
+        "os": "Windows 10/11"
+      }
+    },
+    "gpuMinTier": 2.2,
+    "gpuRecTier": 4.8,
+    "stores": [
+      {
+        "name": "Epic Games",
+        "url": "https://store.epicgames.com/en-US/p/fortnite"
+      }
+    ],
+    "storeNote": "Free on Epic Games Launcher (~75 GB install); enter UEFN island codes in Discover.",
+    "sources": [
+      "https://store.epicgames.com/en-US/p/fortnite"
+    ],
+    "installGB": 75.0,
+    "size": {
+      "download": "~65 GB",
+      "install": "~75 GB"
+    },
+    "cpuDemand": "medium",
+    "storageAdvice": {
+      "verdict": "ssd-recommended",
+      "note": "~75 GB UE5 install; SSD avoids shader/asset streaming stutters."
+    },
+    "hddSp": {
+      "loads": "Slow ~30-60s loads on HDD (est.)",
+      "fpsEffect": "Streaming stutters",
+      "stutter": "moderate",
+      "verdict": "slower-loads",
+      "note": "SSD strongly recommended."
+    },
+    "quality30": {
+      "fps1080": "45-60 fps at 1080p Performance Mode",
+      "settings1080": "1080p Performance / DX12 Low + TSR",
+      "fps900": "55-65 fps at 900p Performance Mode",
+      "settings900": "900p Performance Mode"
+    },
+    "bench": {
+      "playable": {
+        "fps": "52 avg / 34 1% low fps at 1080p Performance Mode (est.)",
+        "settings": "Performance Mode / DX12 Low + TSR on Ryzen 5 5600GT Vega 7 (Lumen off)."
+      },
+      "sixty": {
+        "fps": "60+ fps at 900p Performance Mode (est.)",
+        "settings": "900p Performance Mode on Vega 7."
+      },
+      "quality30": {
+        "fps1080": "45-60 fps at 1080p Performance Mode",
+        "settings1080": "1080p Performance / DX12 Low + TSR",
+        "fps900": "55-65 fps at 900p Performance Mode",
+        "settings900": "900p Performance Mode"
+      },
+      "source": []
+    },
+    "upgradeTiers": {
+      "rx-580-8gb": "1080p Medium: 85 avg FPS",
+      "gtx1660s": "1080p High: 105 avg FPS",
+      "rtx-2060-super": "1080p High + DLSS Q: 130 avg FPS",
+      "rx6600": "1080p High + TSR: 125 avg FPS",
+      "rtx-2070": "1080p High + DLSS Q: 138 avg FPS",
+      "rtx-3060": "1080p Epic + DLSS Q: 148 avg FPS",
+      "rtx-2070-super": "1080p Epic + DLSS Q: 158 avg FPS"
+    },
+    "compatNote": "Runs 45-60 FPS on Vega 7 in Performance Mode / DX12 Low (keep Lumen off); heavy ~75 GB install.",
+    "companions": []
   }
 ]
