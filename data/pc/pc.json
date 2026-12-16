@@ -87,7 +87,16 @@
       "spread_alert": false,
       "tier": 6.5,
       "integrated_gpu": "Radeon Vega 7 (1900 MHz)",
-      "notes": "Current system baseline. Solid Zen 3 APU with fast single-core clock, 16MB L3 cache."
+      "notes": "Current system baseline. Solid Zen 3 APU with fast single-core clock, 16MB L3 cache.",
+      "price_usd_new": 120,
+      "price_usd_used": 85,
+      "price_usd_range_new": "$110-$130",
+      "price_usd_range_used": "$75-$95",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://pcpartpicker.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "ryzen-5-5600",
@@ -136,7 +145,16 @@
       "spread_alert": false,
       "tier": 7.0,
       "integrated_gpu": "None",
-      "notes": "Dedicated Vermeer core with double L3 cache (32MB), offering ~10-15% higher 1% lows in RTS simulation games."
+      "notes": "Dedicated Vermeer core with double L3 cache (32MB), offering ~10-15% higher 1% lows in RTS simulation games.",
+      "price_usd_new": 125,
+      "price_usd_used": 80,
+      "price_usd_range_new": "$115-$135",
+      "price_usd_range_used": "$70-$90",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://pcpartpicker.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "ryzen-7-5700x",
@@ -185,7 +203,16 @@
       "spread_alert": false,
       "tier": 7.6,
       "integrated_gpu": "None",
-      "notes": "8-core Vermeer AM4 drop-in upgrade with 65W TDP."
+      "notes": "8-core Vermeer AM4 drop-in upgrade with 65W TDP.",
+      "price_usd_new": 175,
+      "price_usd_used": 122,
+      "price_usd_range_new": "$160-$190",
+      "price_usd_range_used": "$110-$135",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://pcpartpicker.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "ryzen-7-5700x3d",
@@ -234,7 +261,16 @@
       "spread_alert": false,
       "tier": 9.0,
       "integrated_gpu": "None",
-      "notes": "Ultimate AM4 gaming drop-in upgrade. Massive 96MB 3D V-Cache eliminates simulation frame dips in late-game RTS."
+      "notes": "Ultimate AM4 gaming drop-in upgrade. Massive 96MB 3D V-Cache eliminates simulation frame dips in late-game RTS.",
+      "price_usd_new": 220,
+      "price_usd_used": 178,
+      "price_usd_range_new": "$200-$240 (tray/retail)",
+      "price_usd_range_used": "$160-$195",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://pcpartpicker.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "ryzen-5-7500f",
@@ -283,7 +319,16 @@
       "spread_alert": false,
       "tier": 8.3,
       "integrated_gpu": "None",
-      "notes": "Value AM5 DDR5 gaming CPU without integrated graphics."
+      "notes": "Value AM5 DDR5 gaming CPU without integrated graphics.",
+      "price_usd_new": 140,
+      "price_usd_used": 110,
+      "price_usd_range_new": "$130-$150 (tray)",
+      "price_usd_range_used": "$100-$120",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://pcpartpicker.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "ryzen-5-7600",
@@ -332,7 +377,16 @@
       "spread_alert": false,
       "tier": 8.5,
       "integrated_gpu": "Radeon 2CU RDNA2",
-      "notes": "Zen 4 platform upgrade path requiring DDR5 and AM5 motherboard."
+      "notes": "Zen 4 platform upgrade path requiring DDR5 and AM5 motherboard.",
+      "price_usd_new": 195,
+      "price_usd_used": 152,
+      "price_usd_range_new": "$180-$210",
+      "price_usd_range_used": "$140-$165",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://pcpartpicker.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "ryzen-7-7800x3d",
@@ -381,7 +435,16 @@
       "spread_alert": false,
       "tier": 9.8,
       "integrated_gpu": "Radeon 2CU RDNA2",
-      "notes": "Flagship AM5 3D V-Cache gaming processor."
+      "notes": "Flagship AM5 3D V-Cache gaming processor.",
+      "price_usd_new": 395,
+      "price_usd_used": 285,
+      "price_usd_range_new": "$350-$450",
+      "price_usd_range_used": "$260-$310",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://pcpartpicker.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "core-i5-12400f",
@@ -430,7 +493,16 @@
       "spread_alert": false,
       "tier": 7.0,
       "integrated_gpu": "None",
-      "notes": "Intel Alder Lake 6-performance core budget alternative."
+      "notes": "Intel Alder Lake 6-performance core budget alternative.",
+      "price_usd_new": 120,
+      "price_usd_used": 82,
+      "price_usd_range_new": "$110-$130",
+      "price_usd_range_used": "$70-$95",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://pcpartpicker.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "core-i5-13400f",
@@ -479,7 +551,16 @@
       "spread_alert": false,
       "tier": 7.8,
       "integrated_gpu": "None",
-      "notes": "Hybrid 6P + 4E architecture with solid multi-threaded performance."
+      "notes": "Hybrid 6P + 4E architecture with solid multi-threaded performance.",
+      "price_usd_new": 165,
+      "price_usd_used": 122,
+      "price_usd_range_new": "$150-$180",
+      "price_usd_range_used": "$110-$135",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://pcpartpicker.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "core-i5-14400f",
@@ -528,7 +609,16 @@
       "spread_alert": false,
       "tier": 8.0,
       "integrated_gpu": "None",
-      "notes": "10-core Raptor Lake refresh budget gaming processor."
+      "notes": "10-core Raptor Lake refresh budget gaming processor.",
+      "price_usd_new": 178,
+      "price_usd_used": 132,
+      "price_usd_range_new": "$160-$195",
+      "price_usd_range_used": "$120-$145",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://pcpartpicker.com/",
+        "https://www.ebay.com/"
+      ]
     }
   ],
   "gpus": [
@@ -566,7 +656,17 @@
       "price_spread_pct": 0.0,
       "spread_alert": false,
       "sources": [],
-      "notes": "Base iGPU included with Ryzen 5 5600GT. Solid for esport RTS, requires lowest settings for heavy 3D."
+      "notes": "Base iGPU included with Ryzen 5 5600GT. Solid for esport RTS, requires lowest settings for heavy 3D.",
+      "price_usd_new": 0,
+      "price_usd_used": 0,
+      "price_usd_range_new": "Integrated",
+      "price_usd_range_used": "Integrated",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "gtx-1660-super",
@@ -627,7 +727,17 @@
           "scraped_at": "2026-11-22T15:50:12Z"
         }
       ],
-      "notes": "Popular used budget upgrade. Low 125W draw runs very cool on 550W PSU with 296W headroom."
+      "notes": "Popular used budget upgrade. Low 125W draw runs very cool on 550W PSU with 296W headroom.",
+      "price_usd_new": null,
+      "price_usd_used": 150,
+      "price_usd_range_new": "Discontinued",
+      "price_usd_range_used": "$130-$170",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rtx-2060",
@@ -663,7 +773,17 @@
       "price_spread_pct": 0.0,
       "spread_alert": false,
       "sources": [],
-      "notes": "Adds DLSS support and hardware ray tracing cores. Spikes stay comfortably below 320W."
+      "notes": "Adds DLSS support and hardware ray tracing cores. Spikes stay comfortably below 320W.",
+      "price_usd_new": null,
+      "price_usd_used": 155,
+      "price_usd_range_new": "Discontinued",
+      "price_usd_range_used": "$140-$175",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rtx-2060-super",
@@ -699,7 +819,17 @@
       "price_spread_pct": 0.0,
       "spread_alert": false,
       "sources": [],
-      "notes": "8GB VRAM + DLSS upgrade over base RTX 2060; matches RX 6600 rasterization closely while staying safe on 550W PSU."
+      "notes": "8GB VRAM + DLSS upgrade over base RTX 2060; matches RX 6600 rasterization closely while staying safe on 550W PSU.",
+      "price_usd_new": null,
+      "price_usd_used": 194,
+      "price_usd_range_new": "Discontinued",
+      "price_usd_range_used": "$175-$200 (BestValueGPU avg $194)",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rx-6600",
@@ -758,7 +888,17 @@
           "scraped_at": "2026-11-22T15:50:12Z"
         }
       ],
-      "notes": "The primary recommended upgrade champion. 8GB VRAM avoids modern stutter, 132W draw is ultra-safe for 550W PSU."
+      "notes": "The primary recommended upgrade champion. 8GB VRAM avoids modern stutter, 132W draw is ultra-safe for 550W PSU.",
+      "price_usd_new": 215,
+      "price_usd_used": 204,
+      "price_usd_range_new": "$200-$230",
+      "price_usd_range_used": "$180-$210 (BestValueGPU avg $204)",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rtx-2070",
@@ -794,7 +934,17 @@
       "price_spread_pct": 0.0,
       "spread_alert": false,
       "sources": [],
-      "notes": "8GB Turing class card meeting Bodycam minimum spec while keeping 175W TDP safely within 550W PSU headroom."
+      "notes": "8GB Turing class card meeting Bodycam minimum spec while keeping 175W TDP safely within 550W PSU headroom.",
+      "price_usd_new": null,
+      "price_usd_used": 195,
+      "price_usd_range_new": "Discontinued",
+      "price_usd_range_used": "$180-$215",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rtx-3060",
@@ -853,7 +1003,17 @@
           "scraped_at": "2026-11-22T15:50:12Z"
         }
       ],
-      "notes": "12GB VRAM great for VRAM-heavy textures and productivity; 170W TDP runs safe on 550W PSU."
+      "notes": "12GB VRAM great for VRAM-heavy textures and productivity; 170W TDP runs safe on 550W PSU.",
+      "price_usd_new": 295,
+      "price_usd_used": 220,
+      "price_usd_range_new": "$280-$310 (clearance)",
+      "price_usd_range_used": "$200-$240",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rtx-4060",
@@ -912,7 +1072,17 @@
           "scraped_at": "2026-11-22T15:50:12Z"
         }
       ],
-      "notes": "Ada Lovelace architecture. Extremely power efficient (115W TDP) with DLSS 3 Frame Generation."
+      "notes": "Ada Lovelace architecture. Extremely power efficient (115W TDP) with DLSS 3 Frame Generation.",
+      "price_usd_new": 315,
+      "price_usd_used": 245,
+      "price_usd_range_new": "$290-$350",
+      "price_usd_range_used": "$230-$260",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rtx-2070-super",
@@ -948,7 +1118,17 @@
       "price_spread_pct": 0.0,
       "spread_alert": false,
       "sources": [],
-      "notes": "TU104 Turing flagship mid-range card; 215W TDP hits ~440W peak transient on 550W PSU (passes OCP with 110W headroom)."
+      "notes": "TU104 Turing flagship mid-range card; 215W TDP hits ~440W peak transient on 550W PSU (passes OCP with 110W headroom).",
+      "price_usd_new": null,
+      "price_usd_used": 239,
+      "price_usd_range_new": "Discontinued",
+      "price_usd_range_used": "$210-$245 (BestValueGPU avg $239)",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rtx-4060-ti",
@@ -1007,7 +1187,17 @@
           "scraped_at": "2026-11-22T15:50:12Z"
         }
       ],
-      "notes": "Strong 1080p/1440p Ada Lovelace card at 160W TDP with DLSS 3 Frame Generation."
+      "notes": "Strong 1080p/1440p Ada Lovelace card at 160W TDP with DLSS 3 Frame Generation.",
+      "price_usd_new": 385,
+      "price_usd_used": 280,
+      "price_usd_range_new": "$370-$400",
+      "price_usd_range_used": "$260-$300",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rx-6700-xt",
@@ -1066,7 +1256,17 @@
           "scraped_at": "2026-11-22T15:50:12Z"
         }
       ],
-      "notes": "12GB VRAM powerhouse for 1440p. 230W TDP causes transient spikes to ~465W; runs close to 550W PSU comfort threshold."
+      "notes": "12GB VRAM powerhouse for 1440p. 230W TDP causes transient spikes to ~465W; runs close to 550W PSU comfort threshold.",
+      "price_usd_new": 375,
+      "price_usd_used": 280,
+      "price_usd_range_new": "$350-$400 (old stock/refurb)",
+      "price_usd_range_used": "$250-$310",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rtx-4070-super",
@@ -1125,7 +1325,17 @@
           "scraped_at": "2026-11-22T15:50:12Z"
         }
       ],
-      "notes": "High performance 1440p card. Spikes to ~448W are tolerated on Tier A/B 550W, but PSU upgrade to 650W+ is recommended."
+      "notes": "High performance 1440p card. Spikes to ~448W are tolerated on Tier A/B 550W, but PSU upgrade to 650W+ is recommended.",
+      "price_usd_new": 615,
+      "price_usd_used": 550,
+      "price_usd_range_new": "$580-$650",
+      "price_usd_range_used": "$520-$580",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rx-7800-xt",
@@ -1184,7 +1394,17 @@
           "scraped_at": "2026-11-22T15:50:12Z"
         }
       ],
-      "notes": "DO NOT RUN ON 550W PSU. 263W card exhibits microsecond transient spikes up to 526W (total system 611W), triggering OCP shutdown."
+      "notes": "DO NOT RUN ON 550W PSU. 263W card exhibits microsecond transient spikes up to 526W (total system 611W), triggering OCP shutdown.",
+      "price_usd_new": 520,
+      "price_usd_used": 475,
+      "price_usd_range_new": "$499-$550",
+      "price_usd_range_used": "$450-$500",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "gtx-1060-6gb",
@@ -1220,7 +1440,17 @@
       "price_spread_pct": 0.0,
       "spread_alert": false,
       "sources": [],
-      "notes": "Canonical Steam Recommended baseline across 2016–2021 AAA titles; low 120W draw is effortless on 550W PSU."
+      "notes": "Canonical Steam Recommended baseline across 2016–2021 AAA titles; low 120W draw is effortless on 550W PSU.",
+      "price_usd_new": null,
+      "price_usd_used": 110,
+      "price_usd_range_new": "Discontinued",
+      "price_usd_range_used": "$90-$130",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     },
     {
       "id": "rx-580-8gb",
@@ -1256,7 +1486,17 @@
       "price_spread_pct": 0.0,
       "spread_alert": false,
       "sources": [],
-      "notes": "Widely listed Steam Recommended GPU alongside GTX 1060; 8GB VRAM helps modern textures while staying inside 550W PSU limits."
+      "notes": "Widely listed Steam Recommended GPU alongside GTX 1060; 8GB VRAM helps modern textures while staying inside 550W PSU limits.",
+      "price_usd_new": null,
+      "price_usd_used": 95,
+      "price_usd_range_new": "Discontinued",
+      "price_usd_range_used": "$80-$110",
+      "price_usd_date": "2026-12-16",
+      "price_usd_sources": [
+        "https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html",
+        "https://bestvaluegpu.com/",
+        "https://www.ebay.com/"
+      ]
     }
   ],
   "motherboards": [
